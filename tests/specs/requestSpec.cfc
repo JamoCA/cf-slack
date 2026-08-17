@@ -288,6 +288,16 @@ component extends="testbox.system.BaseSpec" {
 				expect( encoded ).notToInclude( ':94103' );
 			});
 
+			it( "never emits YES or NO for a bare boolean literal", function() {
+				var slack = createMock( object = new cfslack.cfSlack( botToken = "xoxb-bot" ) );
+				makePublic( slack, "encodeComplex" );
+				expect( slack.encodeComplex( [ "flag": true ] ) ).notToInclude( "YES" );
+
+				makePublic( slack, "collect" );
+				var built = slack.collect( args = [ "flag": true ], keys = "flag" );
+				expect( built.flag ).notToInclude( "YES" );
+			});
+
 		});
 
 		describe( "response normalization", function() {
@@ -334,6 +344,8 @@ component extends="testbox.system.BaseSpec" {
 
 				expect( result.ok ).toBeFalse();
 				expect( result.error ).toBe( "connection_failure" );
+				expect( result.detail ).toBe( "Connection Failure" );
+				expect( result.statusCode ).toBe( 0 );
 			});
 
 			it( "reports an unparseable body", function() {
@@ -351,6 +363,16 @@ component extends="testbox.system.BaseSpec" {
 
 				expect( result.ok ).toBeFalse();
 				expect( result.error ).toBe( "invalid_response" );
+			});
+
+			it( "reports an HTTP 200 JSON object body with no ok key", function() {
+				variables.slack.$( "sendHTTP" ).$results( fakeHTTP( body = '{"message":"blocked by policy"}' ) );
+				var result = variables.slack.callAPI( endpoint = "chat.postMessage" );
+
+				expect( result.ok ).toBeFalse();
+				expect( result.error ).toBe( "invalid_response" );
+				expect( result.statusCode ).toBe( 200 );
+				expect( result.raw ).toBe( '{"message":"blocked by policy"}' );
 			});
 
 		});
@@ -432,6 +454,26 @@ component extends="testbox.system.BaseSpec" {
 				var headers = slack.buildRequestHeaders( "xoxb-bot" );
 
 				expect( headers.Accept ).toBe( "application/json" );
+			});
+
+			it( "buildRequestHeaders returns exactly three headers", function() {
+				var slack = new cfslack.cfSlack( botToken = "xoxb-bot" );
+				makePublic( slack, "buildRequestHeaders" );
+				var headers = slack.buildRequestHeaders( "xoxb-bot" );
+
+				expect( structCount( headers ) ).toBe( 3 );
+			});
+
+			it( "adds a Content-Type header only when there are no form fields", function() {
+				var slack = new cfslack.cfSlack( botToken = "xoxb-bot" );
+				makePublic( slack, "resolveOutgoingHeaders" );
+
+				var emptyBody = slack.resolveOutgoingHeaders( "xoxb-bot", [:] );
+				expect( emptyBody ).toHaveKey( "Content-Type" );
+				expect( emptyBody[ "Content-Type" ] ).toBe( "application/x-www-form-urlencoded" );
+
+				var withFields = slack.resolveOutgoingHeaders( "xoxb-bot", [ "channel": "C1" ] );
+				expect( withFields ).notToHaveKey( "Content-Type" );
 			});
 
 		});

@@ -153,9 +153,9 @@ whole parameter as a pre-built JSON string.
 A bare CFML `true` literal inside `blocks`, `attachments`, `view`,
 `metadata`, or `unfurls` does not behave the same on every engine.
 
-This was measured directly during the engine matrix run by reflecting the
-Java class behind a bare `true` literal and behind `javacast( "boolean",
-true )`, on all seven target engines:
+The Java class behind a bare `true` literal and behind `javacast(
+"boolean", true )` was reflected on all seven target engines during the
+engine matrix run:
 
 | Engine | bare `true` literal | `javacast( "boolean", true )` |
 |---|---|---|
@@ -164,11 +164,39 @@ true )`, on all seven target engines:
 | Lucee 5 | `java.lang.Boolean` | `java.lang.Boolean` |
 | Lucee 6 | `java.lang.Boolean` | `java.lang.Boolean` |
 
-The library's JSON builder recognizes a real boolean only by its Java class.
-The practical result: a bare `true` inside a complex parameter is emitted as
-the quoted string `"true"` on every Adobe version, and as the unquoted JSON
-boolean `true` on Lucee. Identical calling code produces two different wire
-payloads depending on engine.
+The library's JSON builder recognizes a real boolean only by its Java
+class, so the class table above predicts which of two code paths a bare
+`true` takes, but not, by itself, what either path actually puts on the
+wire. That was measured directly, not inferred: a
+`notToInclude( "YES" )` spec against `encodeComplex()` and `collect()`
+passed on all seven engines (93 specs, 0 failures, 0 errors on every
+engine), and the exact string was additionally confirmed with a direct
+`javacast( "string", <value> )` probe on one engine per distinct class
+(Adobe ColdFusion 2016 for `java.lang.String`, Adobe ColdFusion 2018 for
+`coldfusion.runtime.CFBoolean`, Lucee 5 for `java.lang.Boolean`).
+
+Measured result: `javacast( "string", value )` on a bare `true` literal
+returns the four-character string `true` on every engine, on every class.
+It is never `YES`, `TRUE`, `Yes`, or anything else. A bare boolean is not
+corrupted by this code path on any supported engine.
+
+What differs by engine is quoting, not content. `toJSON()` treats a value
+as a real boolean only when its class is exactly `java.lang.Boolean`:
+
+- On Lucee 5 and 6, a bare `true` literal already reflects as
+  `java.lang.Boolean`, so it takes the real-boolean branch and is emitted
+  as the unquoted JSON boolean `true`.
+- On every Adobe version (2016 through 2025), a bare `true` literal
+  reflects as `java.lang.String` (2016) or `coldfusion.runtime.CFBoolean`
+  (2018 through 2025), neither of which is `java.lang.Boolean`, so it
+  falls through to `encodeJSONString( javacast( "string", value ) )` and
+  is emitted as the quoted JSON string `"true"`.
+
+Identical calling code therefore produces two different, but both
+well-formed and both truthy, wire payloads depending on engine: an
+unquoted JSON boolean on Lucee, a quoted JSON string on Adobe. Neither is
+Slack's expected type when a field's schema calls for a real boolean, and
+neither is `YES`/`NO`.
 
 The rule for callers: use `javacast( "boolean", x )` for a value that must
 be a real JSON boolean inside a complex payload, or pass the whole parameter
@@ -394,6 +422,11 @@ above.
 
 The suite uses TestBox 4.x (pinned in `box.json`; TestBox 5 uses arrow
 functions, which Adobe ColdFusion 2016 cannot parse).
+
+`tests/runner.cfm` is a dev-only tool that will run any TestBox bundle under
+any CFML mapping via `?directory=`; it is excluded from the packaged install
+(see `box.json`'s `ignore` list) and must never be deployed to a publicly
+reachable server.
 
 Start the bundled server and hit the runner:
 

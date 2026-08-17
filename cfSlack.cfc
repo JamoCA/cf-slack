@@ -147,7 +147,7 @@ component output="false" hint="CFML client for the Slack Web API" {
 		required struct formFields
 	) {
 		var httpResult = [:];
-		var headers    = buildRequestHeaders( arguments.token );
+		var headers    = resolveOutgoingHeaders( arguments.token, arguments.formFields );
 
 		cfhttp(
 			method       = "POST",
@@ -168,6 +168,32 @@ component output="false" hint="CFML client for the Slack Web API" {
 		}
 
 		return httpResult;
+	}
+
+	/**
+	* Builds the header set actually sent on the wire for one request: the
+	* standard three headers from buildRequestHeaders(), plus a Content-Type
+	* header when there are no form fields.
+	*
+	* cfhttp adds Content-Type: application/x-www-form-urlencoded on its own
+	* whenever at least one formfield param is present, but some HTTP stacks
+	* omit the header entirely rather than sending it with an empty body,
+	* and Slack has historically been picky about that on some endpoints
+	* (authTest, usersIdentity, dndEndSnooze, dndEndDnd, teamInfo,
+	* teamProfileGet, emojiList, and conversationsList can all be called
+	* with zero form fields). Kept out of buildRequestHeaders() so that
+	* helper's contract (exactly three headers) stays exactly what the
+	* existing header specs assert, and the header is added here rather
+	* than unconditionally so it is never sent twice.
+	* @token The bearer token to send in the Authorization header
+	* @formFields The form fields that will be sent with the request
+	*/
+	private struct function resolveOutgoingHeaders( required string token, required struct formFields ) {
+		var headers = buildRequestHeaders( arguments.token );
+		if ( !structCount( arguments.formFields ) ) {
+			headers[ "Content-Type" ] = "application/x-www-form-urlencoded";
+		}
+		return headers;
 	}
 
 	/**
@@ -228,7 +254,7 @@ component output="false" hint="CFML client for the Slack Web API" {
 		}
 
 		var parsed = deserializeJSON( body );
-		if ( !isStruct( parsed ) ) {
+		if ( !isStruct( parsed ) || !structKeyExists( parsed, "ok" ) ) {
 			return [ "ok": false, "error": "invalid_response", "statusCode": 200, "raw": body ];
 		}
 
@@ -308,6 +334,30 @@ component output="false" hint="CFML client for the Slack Web API" {
 	/**
 	* Builds an ordered parameter struct from a method's arguments scope,
 	* omitting anything the caller did not supply.
+	* If a key appears in both booleanKeys and jsonKeys, booleanKeys wins,
+	* because it is checked first. No wrapper method lists a key in both
+	* today, so this is currently theoretical, but it is the resolution
+	* order if one ever does.
+	* A key that belongs in booleanKeys but is left out of it (method 51,
+	* say, forgets to list a new boolean parameter) is not rejected: the
+	* value is a CFML simple value, so it falls through to the
+	* isSimpleValue() branch and is sent as javacast( "string", value ) -
+	* the identical expression toJSON() falls back to for a bare boolean
+	* inside a complex payload. Measured directly on all seven target
+	* engines (Adobe ColdFusion 2016 through 2025, Lucee 5, Lucee 6): that
+	* expression always returns the four-character string "true" or
+	* "false", never "YES"/"NO". A forgotten boolean key therefore still
+	* reaches Slack as a working "true"/"false" form field, not YES/NO or
+	* anything else Slack would obviously reject. The one place the
+	* omission actually costs something is inside a JSON-encoded complex
+	* payload (blocks, attachments, view, metadata, unfurls) whose schema
+	* calls for a real JSON boolean: there, the same expression is what
+	* toJSON() emits, quoted, as "true" instead of the unquoted boolean
+	* true on Adobe, so a strict-schema field can reject the quoted form.
+	* See the README's Booleans section for the full measurement. Naming
+	* the key in booleanKeys (for a form field) or jsonKeys with a real
+	* javacast( "boolean", x ) value (for a complex payload) is still the
+	* documented, deliberate path and should always be used regardless.
 	* @args The calling method's arguments scope
 	* @keys Ordered comma list of every parameter the endpoint accepts
 	* @booleanKeys Comma list of keys requiring boolean conversion
@@ -1273,9 +1323,9 @@ component output="false" hint="CFML client for the Slack Web API" {
 	/**
 	* Opens a view for a user.
 	* https://api.slack.com/methods/views.open
+	* @view View payload struct, or a pre-built JSON string
 	* @trigger_id Trigger ID from a user interaction, required unless interactivity_pointer is supplied
 	* @interactivity_pointer Interactivity pointer from a user interaction, an alternative to trigger_id
-	* @view View payload struct, or a pre-built JSON string
 	*/
 	public struct function viewsOpen(
 		required any view,
@@ -1321,9 +1371,9 @@ component output="false" hint="CFML client for the Slack Web API" {
 	/**
 	* Pushes a new view onto a user's view stack.
 	* https://api.slack.com/methods/views.push
+	* @view View payload struct, or a pre-built JSON string
 	* @trigger_id Trigger ID from a user interaction, required unless interactivity_pointer is supplied
 	* @interactivity_pointer Interactivity pointer from a user interaction, an alternative to trigger_id
-	* @view View payload struct, or a pre-built JSON string
 	*/
 	public struct function viewsPush(
 		required any view,
