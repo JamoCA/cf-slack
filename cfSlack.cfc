@@ -367,7 +367,8 @@ component output="false" hint="CFML client for the Slack Web API" {
 	}
 
 	/**
-	* Internal JSON builder. Every scalar is quoted except real booleans,
+	* Internal JSON builder. Every scalar is quoted except a real boolean,
+	* meaning specifically a value produced with javacast( "boolean", ... ),
 	* because CFML cannot distinguish the string "90210" from the number
 	* 90210 and Adobe ColdFusion's serializeJSON coerces the former.
 	* @value The value to encode

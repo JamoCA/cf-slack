@@ -13,7 +13,7 @@
 	"bugs":"https://github.com/JamoCA/cf-Slack/issues",
 	"shortDescription":"A ColdFusion component for the Slack Web API.",
 	"type":"projects",
-	"private":"true",
+	"private":true,
 	"keywords":[
 		"slack",
 		"api"
