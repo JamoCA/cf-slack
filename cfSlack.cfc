@@ -147,6 +147,7 @@ component output="false" hint="CFML client for the Slack Web API" {
 		required struct formFields
 	) {
 		var httpResult = [:];
+		var headers    = buildRequestHeaders( arguments.token );
 
 		cfhttp(
 			method       = "POST",
@@ -157,9 +158,9 @@ component output="false" hint="CFML client for the Slack Web API" {
 			throwOnError = false,
 			result       = "httpResult"
 		) {
-			cfhttpparam( type = "header", name = "Authorization", value = "Bearer " & arguments.token );
-			cfhttpparam( type = "header", name = "User-Agent", value = variables.userAgent );
-			cfhttpparam( type = "header", name = "Accept", value = "application/json" );
+			for ( var headerName in headers ) {
+				cfhttpparam( type = "header", name = headerName, value = headers[ headerName ] );
+			}
 
 			for ( var key in arguments.formFields ) {
 				cfhttpparam( type = "formfield", name = key, value = arguments.formFields[ key ] );
@@ -167,6 +168,18 @@ component output="false" hint="CFML client for the Slack Web API" {
 		}
 
 		return httpResult;
+	}
+
+	/**
+	* Builds the request headers sent with every Slack API call.
+	* @token The bearer token to send in the Authorization header
+	*/
+	private struct function buildRequestHeaders( required string token ) {
+		return [
+			"Authorization": "Bearer " & arguments.token,
+			"User-Agent":    variables.userAgent,
+			"Accept":        "application/json"
+		];
 	}
 
 	/**

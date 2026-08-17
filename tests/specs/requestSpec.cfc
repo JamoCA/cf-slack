@@ -406,6 +406,36 @@ component extends="testbox.system.BaseSpec" {
 
 		});
 
+		describe( "request headers", function() {
+
+			it( "builds the Authorization header as Bearer plus the exact token", function() {
+				var slack = new cfslack.cfSlack( botToken = "xoxb-bot" );
+				makePublic( slack, "buildRequestHeaders" );
+				var headers = slack.buildRequestHeaders( "xoxb-test-token" );
+
+				expect( headers.Authorization ).toBe( "Bearer xoxb-test-token" );
+			});
+
+			it( "sets the User-Agent header from configuration, not a hardcoded constant", function() {
+				var slack = new cfslack.cfSlack( botToken = "xoxb-bot" );
+				makePublic( slack, "buildRequestHeaders" );
+				expect( slack.buildRequestHeaders( "xoxb-bot" )[ "User-Agent" ] ).toBe( "cfSlack/1.0.0" );
+
+				var custom = new cfslack.cfSlack( botToken = "xoxb-bot", userAgent = "my-custom-agent/2.0" );
+				makePublic( custom, "buildRequestHeaders" );
+				expect( custom.buildRequestHeaders( "xoxb-bot" )[ "User-Agent" ] ).toBe( "my-custom-agent/2.0" );
+			});
+
+			it( "sets the Accept header to application/json", function() {
+				var slack = new cfslack.cfSlack( botToken = "xoxb-bot" );
+				makePublic( slack, "buildRequestHeaders" );
+				var headers = slack.buildRequestHeaders( "xoxb-bot" );
+
+				expect( headers.Accept ).toBe( "application/json" );
+			});
+
+		});
+
 	}
 
 }
