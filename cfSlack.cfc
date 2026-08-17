@@ -185,12 +185,74 @@ component output="false" hint="CFML client for the Slack Web API" {
 	}
 
 	/**
-	* Temporary passthrough for complex value encoding.
-	* Task 5 replaces this with real JSON encoding logic.
+	* Serializes a complex parameter value for transmission as a form field.
+	* A simple value is assumed to be JSON already and is returned verbatim.
 	* @value The value to encode
 	*/
 	private string function encodeComplex( required any value ) {
-		return isSimpleValue( arguments.value ) ? arguments.value : serializeJSON( arguments.value );
+		if ( isSimpleValue( arguments.value ) ) {
+			return arguments.value;
+		}
+		if ( isObject( variables.jsonUtil ) ) {
+			// Confirmed against the real JSONUtil.cfc (Nathan Mische / cfjson,
+			// Apache License 2.0, found in the global CustomTags directory
+			// c:\CFusionExtra\customtags\JSONUtil.cfc; not vendored in this
+			// repository): serializeJSON( var, serializeQueryByColumns = false,
+			// strictMapping = false ). There is no stringNumbers argument.
+			// strictMapping = false reproduces the same numeric-string coercion
+			// bug as native serializeJSON() (verified: {"zip":"94103"} becomes
+			// {"zip":94103.0}); strictMapping = true preserves the string,
+			// because it dispatches on the value's underlying Java class
+			// (java.lang.String) before falling through to the isNumeric() check.
+			return variables.jsonUtil.serializeJSON( var = arguments.value, strictMapping = true );
+		}
+		return toJSON( arguments.value );
+	}
+
+	/**
+	* Internal JSON builder. Every scalar is quoted except real booleans,
+	* because CFML cannot distinguish the string "90210" from the number
+	* 90210 and Adobe ColdFusion's serializeJSON coerces the former.
+	* @value The value to encode
+	*/
+	private string function toJSON( required any value ) {
+		if ( isArray( arguments.value ) ) {
+			var items = [];
+			for ( var item in arguments.value ) {
+				arrayAppend( items, toJSON( item ) );
+			}
+			return "[" & arrayToList( items, "," ) & "]";
+		}
+
+		if ( isStruct( arguments.value ) ) {
+			var pairs = [];
+			for ( var key in arguments.value ) {
+				arrayAppend( pairs, encodeJSONString( key ) & ":" & toJSON( arguments.value[ key ] ) );
+			}
+			return "{" & arrayToList( pairs, "," ) & "}";
+		}
+
+		if ( isBoolean( arguments.value ) && !isNumeric( arguments.value ) ) {
+			return boolToString( arguments.value );
+		}
+
+		return encodeJSONString( javacast( "string", arguments.value ) );
+	}
+
+	/**
+	* Quotes and escapes a string for JSON output.
+	* @value The string to escape
+	*/
+	private string function encodeJSONString( required string value ) {
+		var out = arguments.value;
+		out = replace( out, "\", "\\", "all" );
+		out = replace( out, '"', '\"', "all" );
+		out = replace( out, chr( 8 ),  "\b", "all" );
+		out = replace( out, chr( 9 ),  "\t", "all" );
+		out = replace( out, chr( 10 ), "\n", "all" );
+		out = replace( out, chr( 12 ), "\f", "all" );
+		out = replace( out, chr( 13 ), "\r", "all" );
+		return '"' & out & '"';
 	}
 
 }

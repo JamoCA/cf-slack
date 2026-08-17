@@ -197,6 +197,73 @@ component extends="testbox.system.BaseSpec" {
 
 		});
 
+		describe( "JSON serialization", function() {
+
+			it( "passes a pre-built JSON string through untouched", function() {
+				var slack = createMock( object = new cfslack.cfSlack( botToken = "xoxb-bot" ) );
+				makePublic( slack, "encodeComplex" );
+				var json  = '[{"type":"section"}]';
+				expect( slack.encodeComplex( json ) ).toBe( json );
+			});
+
+			it( "quotes a numeric looking string inside a block", function() {
+				var slack  = createMock( object = new cfslack.cfSlack( botToken = "xoxb-bot" ) );
+				makePublic( slack, "encodeComplex" );
+				var blocks = [ [ "type": "mrkdwn", "text": "90210" ] ];
+
+				expect( slack.encodeComplex( blocks ) ).toBe( '[{"type":"mrkdwn","text":"90210"}]' );
+			});
+
+			it( "emits real booleans unquoted", function() {
+				var slack = createMock( object = new cfslack.cfSlack( botToken = "xoxb-bot" ) );
+				makePublic( slack, "encodeComplex" );
+				var view  = [ "clear_on_close": javacast( "boolean", true ) ];
+
+				expect( slack.encodeComplex( view ) ).toBe( '{"clear_on_close":true}' );
+			});
+
+			it( "escapes quotes, backslashes, and control characters", function() {
+				var slack = createMock( object = new cfslack.cfSlack( botToken = "xoxb-bot" ) );
+				makePublic( slack, "encodeComplex" );
+				var value = [ "text": 'a "quote" and a \ and a' & chr( 10 ) & "newline" ];
+
+				expect( slack.encodeComplex( value ) ).toBe( '{"text":"a \"quote\" and a \\ and a\nnewline"}' );
+			});
+
+			it( "produces valid JSON for a nested Block Kit payload", function() {
+				var slack  = createMock( object = new cfslack.cfSlack( botToken = "xoxb-bot" ) );
+				makePublic( slack, "encodeComplex" );
+				var blocks = [
+					[ "type": "section", "text": [ "type": "mrkdwn", "text": "*Deploy* finished" ] ],
+					[ "type": "context", "elements": [ [ "type": "mrkdwn", "text": "build 90210" ] ] ]
+				];
+				var encoded = slack.encodeComplex( blocks );
+
+				expect( isJSON( encoded ) ).toBeTrue();
+				var round = deserializeJSON( encoded );
+				expect( round[ 2 ].elements[ 1 ].text ).toBe( "build 90210" );
+			});
+
+			it( "delegates to jsonUtil when one is configured", function() {
+				var stub  = new cfslack.tests.specs.stubs.JSONUtilStub();
+				var slack = createMock( object = new cfslack.cfSlack( botToken = "xoxb-bot", jsonUtil = stub ) );
+				makePublic( slack, "encodeComplex" );
+
+				expect( slack.encodeComplex( [ [ "type": "section" ] ] ) ).toBe( '{"__stub":true}' );
+				expect( stub.getLastStrictMapping() ).toBeTrue();
+			});
+
+			it( "never calls native serializeJSON on a payload", function() {
+				var slack   = createMock( object = new cfslack.cfSlack( botToken = "xoxb-bot" ) );
+				makePublic( slack, "encodeComplex" );
+				var encoded = slack.encodeComplex( [ "zip": "94103" ] );
+
+				expect( encoded ).toBe( '{"zip":"94103"}' );
+				expect( encoded ).notToInclude( ':94103' );
+			});
+
+		});
+
 	}
 
 }
