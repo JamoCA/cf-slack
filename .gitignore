@@ -1,0 +1,20 @@
+# Reference source only - third-party code, never committed, never shipped
+_source/
+
+# Credentials
+tests/slack.properties.cfm
+
+# CommandBox / engine artifacts
+/testbox/
+.engine/
+logs/
+WEB-INF/
+*.log
+
+# Matrix run output
+matrix/results/
+
+# OS cruft
+Thumbs.db
+desktop.ini
+.DS_Store
