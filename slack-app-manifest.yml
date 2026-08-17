@@ -14,17 +14,20 @@ oauth_config:
       - chat:write
       - chat:write.public
       - chat:write.customize
+      - links:write
       - channels:read
       - channels:history
       - channels:join
       - channels:manage
       - groups:read
       - groups:history
+      - groups:write
       - im:read
       - im:history
       - im:write
       - mpim:read
       - mpim:history
+      - mpim:write
       - users:read
       - users:read.email
       - users.profile:read
