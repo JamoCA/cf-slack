@@ -4,8 +4,82 @@
 */
 component output="false" hint="CFML client for the Slack Web API" {
 
-	public cfSlack function init() {
+	/**
+	* Constructor
+	* @botToken Bot user OAuth token (xoxb-). Required for bot-token methods.
+	* @userToken User OAuth token (xoxp-). Required for user-token methods.
+	* @signingSecret Reserved for inbound request verification. Unused in this version.
+	* @clientID Reserved for OAuth. Unused in this version.
+	* @clientSecret Reserved for OAuth. Unused in this version.
+	* @jsonUtil Optional JSONUtil component path or instance for complex parameter serialization.
+	* @baseURL Slack API base. A trailing slash is added if absent.
+	* @timeout cfhttp timeout in seconds.
+	* @userAgent User-Agent header sent with every request.
+	*/
+	public cfSlack function init(
+		string  botToken      = "",
+		string  userToken     = "",
+		string  signingSecret = "",
+		string  clientID      = "",
+		string  clientSecret  = "",
+		any     jsonUtil      = "",
+		string  baseURL       = "https://slack.com/api/",
+		numeric timeout       = 30,
+		string  userAgent     = "cfSlack/1.0.0"
+	) {
+		variables.botToken      = trim( arguments.botToken );
+		variables.userToken     = trim( arguments.userToken );
+		variables.signingSecret = trim( arguments.signingSecret );
+		variables.clientID      = trim( arguments.clientID );
+		variables.clientSecret  = trim( arguments.clientSecret );
+		variables.timeout       = arguments.timeout;
+		variables.userAgent     = arguments.userAgent;
+
+		variables.baseURL = trim( arguments.baseURL );
+		if ( len( variables.baseURL ) && right( variables.baseURL, 1 ) neq "/" ) {
+			variables.baseURL = variables.baseURL & "/";
+		}
+
+		variables.jsonUtil = "";
+		if ( isObject( arguments.jsonUtil ) ) {
+			variables.jsonUtil = arguments.jsonUtil;
+		} else if ( isSimpleValue( arguments.jsonUtil ) && len( trim( arguments.jsonUtil ) ) ) {
+			variables.jsonUtil = createObject( "component", trim( arguments.jsonUtil ) );
+		}
+
 		return this;
+	}
+
+	/**
+	* Configuration as a struct, with every secret masked.
+	*/
+	public struct function getMemento() {
+		return [
+			"botToken":      maskSecret( variables.botToken ),
+			"userToken":     maskSecret( variables.userToken ),
+			"signingSecret": maskSecret( variables.signingSecret ),
+			"clientID":      maskSecret( variables.clientID ),
+			"clientSecret":  maskSecret( variables.clientSecret ),
+			"baseURL":       variables.baseURL,
+			"timeout":       variables.timeout,
+			"userAgent":     variables.userAgent,
+			"jsonUtil":      isObject( variables.jsonUtil ) ? getMetaData( variables.jsonUtil ).name : ""
+		];
+	}
+
+	/**
+	* Masks a secret to its first five and last four characters.
+	* @value The secret to mask
+	*/
+	private string function maskSecret( required string value ) {
+		var total = len( arguments.value );
+		if ( !total ) {
+			return "";
+		}
+		if ( total lte 10 ) {
+			return repeatString( "*", total );
+		}
+		return left( arguments.value, 5 ) & "..." & right( arguments.value, 4 );
 	}
 
 }
