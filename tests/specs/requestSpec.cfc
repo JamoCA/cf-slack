@@ -134,6 +134,69 @@ component extends="testbox.system.BaseSpec" {
 
 		});
 
+		describe( "boolean conversion", function() {
+
+			it( "converts booleans to lowercase literals, never YES or NO", function() {
+				var slack = new cfslack.cfSlack( botToken = "xoxb-bot" );
+				makePublic( slack, "boolToString" );
+
+				var trueResult  = slack.boolToString( javacast( "boolean", true ) );
+				var falseResult = slack.boolToString( javacast( "boolean", false ) );
+
+				expect( trueResult ).toBe( "true" );
+				expect( falseResult ).toBe( "false" );
+			});
+
+		});
+
+		describe( "parameter assembly", function() {
+
+			it( "omits arguments that were not supplied", function() {
+				var slack = new cfslack.cfSlack( botToken = "xoxb-bot" );
+				makePublic( slack, "collect" );
+				var args  = [ "channel": "C123" ];
+				var built = slack.collect( args = args, keys = "channel,text,thread_ts" );
+
+				expect( built ).toHaveKey( "channel" );
+				expect( built ).notToHaveKey( "text" );
+				expect( built ).notToHaveKey( "thread_ts" );
+				expect( structCount( built ) ).toBe( 1 );
+			});
+
+			it( "converts declared boolean keys", function() {
+				var slack = new cfslack.cfSlack( botToken = "xoxb-bot" );
+				makePublic( slack, "collect" );
+				var args  = [ "channel": "C123", "link_names": javacast( "boolean", true ), "unfurl_links": javacast( "boolean", false ) ];
+				var built = slack.collect(
+					args        = args,
+					keys        = "channel,link_names,unfurl_links",
+					booleanKeys = "link_names,unfurl_links"
+				);
+
+				expect( built.link_names ).toBe( "true" );
+				expect( built.unfurl_links ).toBe( "false" );
+			});
+
+			it( "leaves a numeric looking string untouched", function() {
+				var slack = new cfslack.cfSlack( botToken = "xoxb-bot" );
+				makePublic( slack, "collect" );
+				var args  = [ "channel": "C123", "ts": "1755394821.000300" ];
+				var built = slack.collect( args = args, keys = "channel,ts" );
+
+				expect( built.ts ).toBe( "1755394821.000300" );
+			});
+
+			it( "preserves key order", function() {
+				var slack = new cfslack.cfSlack( botToken = "xoxb-bot" );
+				makePublic( slack, "collect" );
+				var args  = [ "text": "hello", "channel": "C123", "ts": "1" ];
+				var built = slack.collect( args = args, keys = "channel,ts,text" );
+
+				expect( structKeyList( built ) ).toBe( "channel,ts,text" );
+			});
+
+		});
+
 	}
 
 }

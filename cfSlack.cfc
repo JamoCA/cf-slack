@@ -140,4 +140,57 @@ component output="false" hint="CFML client for the Slack Web API" {
 		return [ "ok": true, "token": token ];
 	}
 
+	/**
+	* Converts a boolean to the literal string Slack expects.
+	* @value The boolean to convert
+	*/
+	private string function boolToString( required boolean value ) {
+		return arguments.value ? "true" : "false";
+	}
+
+	/**
+	* Builds an ordered parameter struct from a method's arguments scope,
+	* omitting anything the caller did not supply.
+	* @args The calling method's arguments scope
+	* @keys Ordered comma list of every parameter the endpoint accepts
+	* @booleanKeys Comma list of keys requiring boolean conversion
+	* @jsonKeys Comma list of keys requiring JSON encoding
+	*/
+	private struct function collect(
+		required struct args,
+		required string keys,
+		string booleanKeys = "",
+		string jsonKeys    = ""
+	) {
+		var params = [:];
+
+		for ( var key in listToArray( arguments.keys ) ) {
+			if ( !structKeyExists( arguments.args, key ) ) {
+				continue;
+			}
+			var value = arguments.args[ key ];
+
+			if ( listFindNoCase( arguments.booleanKeys, key ) ) {
+				params[ key ] = boolToString( value );
+			} else if ( listFindNoCase( arguments.jsonKeys, key ) ) {
+				params[ key ] = encodeComplex( value );
+			} else if ( isSimpleValue( value ) ) {
+				params[ key ] = javacast( "string", value );
+			} else {
+				params[ key ] = encodeComplex( value );
+			}
+		}
+
+		return params;
+	}
+
+	/**
+	* Temporary passthrough for complex value encoding.
+	* Task 5 replaces this with real JSON encoding logic.
+	* @value The value to encode
+	*/
+	private string function encodeComplex( required any value ) {
+		return isSimpleValue( arguments.value ) ? arguments.value : serializeJSON( arguments.value );
+	}
+
 }
