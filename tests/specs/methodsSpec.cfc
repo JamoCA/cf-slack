@@ -289,6 +289,76 @@ component extends="testbox.system.BaseSpec" {
 
 		});
 
+		describe( "users methods", function() {
+
+			beforeEach( function() {
+				variables.slack = createMock( object = new cfslack.cfSlack( botToken = "xoxb-bot", userToken = "xoxp-user" ) );
+				variables.slack.$( "sendHTTP" ).$results( [
+					"statusCode":     "200 OK",
+					"status_code":    200,
+					"fileContent":    '{"ok":true}',
+					"responseHeader": [:]
+				] );
+			});
+
+			it( "usersInfo uses the bot token", function() {
+				variables.slack.usersInfo( user = "U123" );
+				var call = lastCall();
+
+				expect( call.endpointURL ).toBe( "https://slack.com/api/users.info" );
+				expect( call.token ).toBe( "xoxb-bot" );
+			});
+
+			it( "usersLookupByEmail sends the email", function() {
+				variables.slack.usersLookupByEmail( email = "james@sunstarmedia.com" );
+				var call = lastCall();
+
+				expect( call.endpointURL ).toBe( "https://slack.com/api/users.lookupByEmail" );
+				expect( call.formFields.email ).toBe( "james@sunstarmedia.com" );
+			});
+
+			it( "usersProfileGet targets the dotted endpoint", function() {
+				variables.slack.usersProfileGet( user = "U123" );
+				expect( lastCall().endpointURL ).toBe( "https://slack.com/api/users.profile.get" );
+			});
+
+			it( "user token methods use the user token", function() {
+				variables.slack.usersSetPresence( presence = "away" );
+				expect( lastCall().token ).toBe( "xoxp-user" );
+
+				variables.slack.usersIdentity();
+				expect( lastCall().token ).toBe( "xoxp-user" );
+
+				variables.slack.usersProfileSet( profile = [ "status_text": "heads down" ] );
+				expect( lastCall().token ).toBe( "xoxp-user" );
+			});
+
+			it( "user token methods fail closed when no user token is configured", function() {
+				var botOnly = new cfslack.cfSlack( botToken = "xoxb-bot" );
+
+				expect( botOnly.usersSetPresence( presence = "away" ).error ).toBe( "missing_user_token" );
+				expect( botOnly.usersIdentity().error ).toBe( "missing_user_token" );
+				expect( botOnly.usersProfileSet( profile = [ "status_text": "x" ] ).error ).toBe( "missing_user_token" );
+			});
+
+			it( "usersProfileSet JSON encodes the profile", function() {
+				variables.slack.usersProfileSet( profile = [ "status_text": "heads down", "status_emoji": ":no_bell:" ] );
+				var call = lastCall();
+
+				expect( call.endpointURL ).toBe( "https://slack.com/api/users.profile.set" );
+				expect( call.formFields.profile ).toBe( '{"status_text":"heads down","status_emoji":":no_bell:"}' );
+			});
+
+			it( "usersList converts include_locale", function() {
+				variables.slack.usersList( include_locale = true, limit = 100 );
+				var call = lastCall();
+
+				expect( call.formFields.include_locale ).toBe( "true" );
+				expect( call.formFields.limit ).toBe( "100" );
+			});
+
+		});
+
 	}
 
 }

@@ -1108,6 +1108,168 @@ component output="false" hint="CFML client for the Slack Web API" {
 	}
 
 	/**
+	* Retrieves information about a user.
+	* https://api.slack.com/methods/users.info
+	* @user ID of the user to fetch information for
+	* @include_locale Include the locale for the user
+	*/
+	public struct function usersInfo(
+		required string user,
+		boolean include_locale
+	) {
+		return callAPI(
+			endpoint  = "users.info",
+			params    = collect(
+				args        = arguments,
+				keys        = "user,include_locale",
+				booleanKeys = "include_locale"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Lists all users in a workspace.
+	* https://api.slack.com/methods/users.list
+	* @cursor Pagination cursor from a previous response's response_metadata
+	* @limit Maximum number of items to return
+	* @include_locale Include the locale for each user
+	* @team_id Encoded team ID, required if the token is workspace-scoped
+	*/
+	public struct function usersList(
+		string  cursor,
+		numeric limit,
+		boolean include_locale,
+		string  team_id
+	) {
+		return callAPI(
+			endpoint  = "users.list",
+			params    = collect(
+				args        = arguments,
+				keys        = "cursor,limit,include_locale,team_id",
+				booleanKeys = "include_locale"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Finds a user by looking up their registered email address.
+	* https://api.slack.com/methods/users.lookupByEmail
+	* @email Email address to look up
+	*/
+	public struct function usersLookupByEmail( required string email ) {
+		return callAPI(
+			endpoint  = "users.lookupByEmail",
+			params    = collect(
+				args = arguments,
+				keys = "email"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Retrieves a user's current presence.
+	* https://api.slack.com/methods/users.getPresence
+	* @user ID of the user to fetch presence for
+	*/
+	public struct function usersGetPresence( string user ) {
+		return callAPI(
+			endpoint  = "users.getPresence",
+			params    = collect(
+				args = arguments,
+				keys = "user"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Sets the calling user's manual presence.
+	* Requires a configured user token; returns missing_user_token without
+	* a network call when none is configured.
+	* https://api.slack.com/methods/users.setPresence
+	* @presence Either auto or away
+	*/
+	public struct function usersSetPresence( required string presence ) {
+		return callAPI(
+			endpoint  = "users.setPresence",
+			params    = collect(
+				args = arguments,
+				keys = "presence"
+			),
+			tokenType = "user"
+		);
+	}
+
+	/**
+	* Retrieves identity information about the calling user.
+	* Requires a configured user token; returns missing_user_token without
+	* a network call when none is configured.
+	* https://api.slack.com/methods/users.identity
+	*/
+	public struct function usersIdentity() {
+		return callAPI(
+			endpoint  = "users.identity",
+			params    = collect(
+				args = arguments,
+				keys = ""
+			),
+			tokenType = "user"
+		);
+	}
+
+	/**
+	* Retrieves a user's profile information.
+	* https://api.slack.com/methods/users.profile.get
+	* @user ID of the user to fetch the profile for
+	* @include_labels Include custom profile field labels in the response
+	*/
+	public struct function usersProfileGet(
+		string  user,
+		boolean include_labels
+	) {
+		return callAPI(
+			endpoint  = "users.profile.get",
+			params    = collect(
+				args        = arguments,
+				keys        = "user,include_labels",
+				booleanKeys = "include_labels"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Sets a user's profile information, either as a whole profile or one
+	* field at a time.
+	* Requires a configured user token; returns missing_user_token without
+	* a network call when none is configured.
+	* https://api.slack.com/methods/users.profile.set
+	* @user ID of the user to set the profile for
+	* @profile Struct of profile fields to set, or a pre-built JSON string
+	* @name Name of a single profile field to set. Requires value.
+	* @value Value for the single profile field named by name
+	*/
+	public struct function usersProfileSet(
+		string user,
+		any    profile,
+		string name,
+		string value
+	) {
+		return callAPI(
+			endpoint  = "users.profile.set",
+			params    = collect(
+				args     = arguments,
+				keys     = "user,profile,name,value",
+				jsonKeys = "profile"
+			),
+			tokenType = "user"
+		);
+	}
+
+	/**
 	* Quotes and escapes a string for JSON output.
 	* @value The string to escape
 	*/
