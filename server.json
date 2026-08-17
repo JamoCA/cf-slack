@@ -1,0 +1,13 @@
+{
+	"name":"cfslack",
+	"web":{
+		"host":"0.0.0.0",
+		"webroot":".",
+		"http":{
+			"port":"8580"
+		}
+	},
+	"app":{
+		"cfengine":"adobe@2016"
+	}
+}

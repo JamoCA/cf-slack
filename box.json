@@ -1,0 +1,34 @@
+{
+	"name":"cfSlack",
+	"slug":"cf-slack",
+	"version":"1.0.0",
+	"author":"James Moberg (Sunstar Media)",
+	"location":"JamoCA/cf-Slack",
+	"homepage":"https://github.com/JamoCA/cf-Slack",
+	"documentation":"https://github.com/JamoCA/cf-Slack",
+	"repository":{
+		"type":"git",
+		"URL":"https://github.com/JamoCA/cf-Slack.git"
+	},
+	"bugs":"https://github.com/JamoCA/cf-Slack/issues",
+	"shortDescription":"A ColdFusion component for the Slack Web API.",
+	"type":"projects",
+	"private":"true",
+	"keywords":[
+		"slack",
+		"api"
+	],
+	"ignore":[
+		"**/.*",
+		"tests",
+		"matrix",
+		"docs",
+		"_source"
+	],
+	"dependencies":{
+		"testbox":"^4.5.0"
+	},
+	"installPaths":{
+		"testbox":"testbox"
+	}
+}
