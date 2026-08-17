@@ -411,6 +411,316 @@ component output="false" hint="CFML client for the Slack Web API" {
 	}
 
 	/**
+	* Sends a message to a channel.
+	* https://api.slack.com/methods/chat.postMessage
+	* @channel Channel, private group, or user ID to send to
+	* @text Message text. Used as the notification fallback when blocks are supplied.
+	* @blocks Block Kit array, or a pre-built JSON string
+	* @attachments Legacy attachments. Prefer blocks.
+	* @metadata Message metadata struct, or a pre-built JSON string
+	* @thread_ts Parent message ts, to reply in a thread
+	* @reply_broadcast Also send the threaded reply to the channel
+	* @link_names Link channel names and usernames
+	* @unfurl_links Enable unfurling of text-based content
+	* @unfurl_media Enable unfurling of media content
+	* @mrkdwn Disable to send the text as plain text
+	* @parse Change how messages are treated
+	* @username Override the bot name. Requires the chat:write.customize scope.
+	* @icon_url Override the bot icon. Requires the chat:write.customize scope.
+	* @icon_emoji Override the bot icon. Requires the chat:write.customize scope.
+	* @useUserToken Send as the authed user instead of the bot
+	*/
+	public struct function chatPostMessage(
+		required string channel,
+		string  text,
+		any     blocks,
+		any     attachments,
+		any     metadata,
+		string  thread_ts,
+		boolean reply_broadcast,
+		boolean link_names,
+		boolean unfurl_links,
+		boolean unfurl_media,
+		boolean mrkdwn,
+		string  parse,
+		string  username,
+		string  icon_url,
+		string  icon_emoji,
+		boolean useUserToken = false
+	) {
+		return callAPI(
+			endpoint  = "chat.postMessage",
+			params    = collect(
+				args        = arguments,
+				keys        = "channel,text,blocks,attachments,metadata,thread_ts,reply_broadcast,link_names,unfurl_links,unfurl_media,mrkdwn,parse,username,icon_url,icon_emoji",
+				booleanKeys = "reply_broadcast,link_names,unfurl_links,unfurl_media,mrkdwn",
+				jsonKeys    = "blocks,attachments,metadata"
+			),
+			tokenType = arguments.useUserToken ? "user" : "bot"
+		);
+	}
+
+	/**
+	* Updates a message.
+	* https://api.slack.com/methods/chat.update
+	* @channel Channel containing the message
+	* @ts Timestamp of the message to update
+	* @text Replacement text
+	* @blocks Replacement Block Kit array, or a pre-built JSON string
+	* @attachments Legacy attachments. Prefer blocks.
+	* @metadata Message metadata struct, or a pre-built JSON string
+	* @link_names Link channel names and usernames
+	* @parse Change how messages are treated
+	* @reply_broadcast Broadcast a threaded reply to the channel
+	* @useUserToken Update as the authed user instead of the bot
+	*/
+	public struct function chatUpdate(
+		required string channel,
+		required string ts,
+		string  text,
+		any     blocks,
+		any     attachments,
+		any     metadata,
+		boolean link_names,
+		string  parse,
+		boolean reply_broadcast,
+		boolean useUserToken = false
+	) {
+		return callAPI(
+			endpoint  = "chat.update",
+			params    = collect(
+				args        = arguments,
+				keys        = "channel,ts,text,blocks,attachments,metadata,link_names,parse,reply_broadcast",
+				booleanKeys = "link_names,reply_broadcast",
+				jsonKeys    = "blocks,attachments,metadata"
+			),
+			tokenType = arguments.useUserToken ? "user" : "bot"
+		);
+	}
+
+	/**
+	* Sends an ephemeral message visible only to one user in a channel.
+	* https://api.slack.com/methods/chat.postEphemeral
+	* @channel Channel, private group, or IM channel to send to
+	* @user User ID of the user who will see the message
+	* @text Message text. Used as the notification fallback when blocks are supplied.
+	* @blocks Block Kit array, or a pre-built JSON string
+	* @attachments Legacy attachments. Prefer blocks.
+	* @thread_ts Parent message ts, to reply in a thread
+	* @link_names Link channel names and usernames
+	* @parse Change how messages are treated
+	* @username Override the bot name. Requires the chat:write.customize scope.
+	* @icon_url Override the bot icon. Requires the chat:write.customize scope.
+	* @icon_emoji Override the bot icon. Requires the chat:write.customize scope.
+	*/
+	public struct function chatPostEphemeral(
+		required string channel,
+		required string user,
+		string  text,
+		any     blocks,
+		any     attachments,
+		string  thread_ts,
+		boolean link_names,
+		string  parse,
+		string  username,
+		string  icon_url,
+		string  icon_emoji
+	) {
+		return callAPI(
+			endpoint  = "chat.postEphemeral",
+			params    = collect(
+				args        = arguments,
+				keys        = "channel,user,text,blocks,attachments,thread_ts,link_names,parse,username,icon_url,icon_emoji",
+				booleanKeys = "link_names",
+				jsonKeys    = "blocks,attachments"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Deletes a message.
+	* https://api.slack.com/methods/chat.delete
+	* @channel Channel containing the message
+	* @ts Timestamp of the message to delete
+	* @useUserToken Delete as the authed user instead of the bot
+	*/
+	public struct function chatDelete(
+		required string channel,
+		required string ts,
+		boolean useUserToken = false
+	) {
+		return callAPI(
+			endpoint  = "chat.delete",
+			params    = collect(
+				args = arguments,
+				keys = "channel,ts"
+			),
+			tokenType = arguments.useUserToken ? "user" : "bot"
+		);
+	}
+
+	/**
+	* Sends a me-style message, displayed as an italicized action.
+	* https://api.slack.com/methods/chat.meMessage
+	* @channel Channel, private group, or IM channel to send to
+	* @text Message text
+	*/
+	public struct function chatMeMessage(
+		required string channel,
+		required string text
+	) {
+		return callAPI(
+			endpoint  = "chat.meMessage",
+			params    = collect(
+				args = arguments,
+				keys = "channel,text"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Retrieves a permalink URL for a message.
+	* https://api.slack.com/methods/chat.getPermalink
+	* @channel Channel containing the message
+	* @message_ts Timestamp of the message to link to
+	*/
+	public struct function chatGetPermalink(
+		required string channel,
+		required string message_ts
+	) {
+		return callAPI(
+			endpoint  = "chat.getPermalink",
+			params    = collect(
+				args = arguments,
+				keys = "channel,message_ts"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Schedules a message to be sent in the future.
+	* https://api.slack.com/methods/chat.scheduleMessage
+	* @channel Channel, private group, or IM channel to send to
+	* @post_at Unix timestamp of when the message should be sent
+	* @text Message text. Used as the notification fallback when blocks are supplied.
+	* @blocks Block Kit array, or a pre-built JSON string
+	* @attachments Legacy attachments. Prefer blocks.
+	* @metadata Message metadata struct, or a pre-built JSON string
+	* @thread_ts Parent message ts, to reply in a thread
+	* @reply_broadcast Also send the threaded reply to the channel
+	* @link_names Link channel names and usernames
+	* @unfurl_links Enable unfurling of text-based content
+	* @unfurl_media Enable unfurling of media content
+	* @parse Change how messages are treated
+	*/
+	public struct function chatScheduleMessage(
+		required string channel,
+		required string post_at,
+		string  text,
+		any     blocks,
+		any     attachments,
+		any     metadata,
+		string  thread_ts,
+		boolean reply_broadcast,
+		boolean link_names,
+		boolean unfurl_links,
+		boolean unfurl_media,
+		string  parse
+	) {
+		return callAPI(
+			endpoint  = "chat.scheduleMessage",
+			params    = collect(
+				args        = arguments,
+				keys        = "channel,post_at,text,blocks,attachments,metadata,thread_ts,reply_broadcast,link_names,unfurl_links,unfurl_media,parse",
+				booleanKeys = "reply_broadcast,link_names,unfurl_links,unfurl_media",
+				jsonKeys    = "blocks,attachments,metadata"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Deletes a pending scheduled message before it is sent.
+	* https://api.slack.com/methods/chat.deleteScheduledMessage
+	* @channel Channel the scheduled message was set to post to
+	* @scheduled_message_id ID of the scheduled message to delete
+	*/
+	public struct function chatDeleteScheduledMessage(
+		required string channel,
+		required string scheduled_message_id
+	) {
+		return callAPI(
+			endpoint  = "chat.deleteScheduledMessage",
+			params    = collect(
+				args = arguments,
+				keys = "channel,scheduled_message_id"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Lists all pending scheduled messages.
+	* https://api.slack.com/methods/chat.scheduledMessages.list
+	* @channel Channel to filter results by
+	* @cursor Pagination cursor from a previous response's response_metadata
+	* @limit Maximum number of scheduled messages to return
+	* @latest Latest Unix timestamp to include in results
+	* @oldest Oldest Unix timestamp to include in results
+	* @team_id Encoded team ID, required if the token is workspace-scoped
+	*/
+	public struct function chatScheduledMessagesList(
+		string  channel,
+		string  cursor,
+		numeric limit,
+		string  latest,
+		string  oldest,
+		string  team_id
+	) {
+		return callAPI(
+			endpoint  = "chat.scheduledMessages.list",
+			params    = collect(
+				args = arguments,
+				keys = "channel,cursor,limit,latest,oldest,team_id"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Provides custom unfurl behavior for a message's links.
+	* https://api.slack.com/methods/chat.unfurl
+	* @channel Channel containing the message
+	* @ts Timestamp of the message to unfurl
+	* @unfurls Struct mapping each URL to its unfurl attachment, or a pre-built JSON string
+	* @user_auth_required Prompt the user to authenticate before unfurling
+	* @user_auth_message Message to display alongside the user auth prompt
+	* @user_auth_url URL to send the user to for authentication
+	*/
+	public struct function chatUnfurl(
+		required string channel,
+		required string ts,
+		any     unfurls,
+		boolean user_auth_required,
+		string  user_auth_message,
+		string  user_auth_url
+	) {
+		return callAPI(
+			endpoint  = "chat.unfurl",
+			params    = collect(
+				args        = arguments,
+				keys        = "channel,ts,unfurls,user_auth_required,user_auth_message,user_auth_url",
+				booleanKeys = "user_auth_required",
+				jsonKeys    = "unfurls"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
 	* Quotes and escapes a string for JSON output.
 	* @value The string to escape
 	*/
