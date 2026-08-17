@@ -116,8 +116,10 @@ component output="false" hint="CFML client for the Slack Web API" {
 	}
 
 	/**
-	* Selects the configured token for a request.
-	* @tokenType bot or user
+	* Selects and validates the configured token for a request, returning a
+	* structured failure result if the tokenType is invalid or the token is missing.
+	* @tokenType Must be bot or user. Any other value returns ok: false with
+	* error: invalid_token_type, without making any network call.
 	*/
 	private struct function resolveToken( required string tokenType ) {
 		var isUser = ( arguments.tokenType eq "user" );

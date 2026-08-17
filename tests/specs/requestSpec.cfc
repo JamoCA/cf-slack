@@ -102,10 +102,12 @@ component extends="testbox.system.BaseSpec" {
 			});
 
 			it( "invalid tokenType returns invalid_token_type error", function() {
-				var slack  = new cfslack.cfSlack( botToken = "xoxb-bot" );
-				var result = slack.callAPI( endpoint = "auth.test", tokenType = "users" );
+				var slack = new cfslack.cfSlack( botToken = "xoxb-bot" );
+				makePublic( slack, "resolveToken" );
+				var result = slack.resolveToken( "users" );
 				expect( result.ok ).toBeFalse();
 				expect( result.error ).toBe( "invalid_token_type" );
+				expect( structKeyExists( result, "token" ) ).toBeFalse();
 			});
 
 			it( "failure structs do not contain a token key", function() {
