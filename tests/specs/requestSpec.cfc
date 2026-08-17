@@ -222,6 +222,14 @@ component extends="testbox.system.BaseSpec" {
 				expect( slack.encodeComplex( view ) ).toBe( '{"clear_on_close":true}' );
 			});
 
+			it( "quotes strings that merely look boolean-ish", function() {
+				var slack = createMock( object = new cfslack.cfSlack( botToken = "xoxb-bot" ) );
+				makePublic( slack, "encodeComplex" );
+				var value = [ "yes_field": "yes", "no_field": "no", "true_field": "true", "false_field": "false" ];
+
+				expect( slack.encodeComplex( value ) ).toBe( '{"yes_field":"yes","no_field":"no","true_field":"true","false_field":"false"}' );
+			});
+
 			it( "escapes quotes, backslashes, and control characters", function() {
 				var slack = createMock( object = new cfslack.cfSlack( botToken = "xoxb-bot" ) );
 				makePublic( slack, "encodeComplex" );

@@ -232,7 +232,21 @@ component output="false" hint="CFML client for the Slack Web API" {
 			return "{" & arrayToList( pairs, "," ) & "}";
 		}
 
-		if ( isBoolean( arguments.value ) && !isNumeric( arguments.value ) ) {
+		// isBoolean()/isNumeric() cannot be used here: isBoolean() returns true
+		// for the STRINGS "yes", "no", "true", and "false" too, so a Block Kit
+		// text field whose literal content is the word "yes" would otherwise be
+		// emitted as an unquoted JSON true. Verified on ACF 2016.0.17: the
+		// underlying Java class reliably tells a real boolean apart from a
+		// boolean-looking string. javacast( "boolean", ... ) reflects as
+		// java.lang.Boolean; every CFML string, including "yes"/"true"/"no"/
+		// "false", reflects as java.lang.String. A bare CFML boolean literal or
+		// expression result (not javacast) ALSO reflects as java.lang.String on
+		// ACF2016, so it is quoted here rather than emitted as a JSON boolean;
+		// this codebase's own style already requires javacast( "boolean", ... )
+		// for any boolean value headed to JSON, so real booleans built that way
+		// are still emitted unquoted. A payload that needs a JSON boolean some
+		// other way must supply jsonUtil or pass a pre-built JSON string.
+		if ( arguments.value.getClass().getName() eq "java.lang.Boolean" ) {
 			return boolToString( arguments.value );
 		}
 
