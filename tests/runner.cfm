@@ -8,7 +8,12 @@
 		if ( !len( url.excludes ) ) {
 			return true;
 		}
-		return !( arguments.specPath contains url.excludes );
+		for ( var token in listToArray( url.excludes ) ) {
+			if ( arguments.specPath contains token ) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	directoryOptions = [
