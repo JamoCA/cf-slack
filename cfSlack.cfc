@@ -68,7 +68,9 @@ component output="false" hint="CFML client for the Slack Web API" {
 	}
 
 	/**
-	* Masks a secret to its first five and last four characters.
+	* Masks a secret. Empty stays empty; length 10 or less becomes all asterisks;
+	* otherwise a recognized Slack token-type prefix (if any) is kept, followed by
+	* "..." and the last four characters. No other plaintext is ever revealed.
 	* @value The secret to mask
 	*/
 	private string function maskSecret( required string value ) {
@@ -79,7 +81,17 @@ component output="false" hint="CFML client for the Slack Web API" {
 		if ( total lte 10 ) {
 			return repeatString( "*", total );
 		}
-		return left( arguments.value, 5 ) & "..." & right( arguments.value, 4 );
+
+		var tokenPrefixes = [ "xoxb-", "xoxp-", "xoxa-", "xoxe-", "xoxs-", "xapp-" ];
+		var prefix = "";
+		for ( var candidate in tokenPrefixes ) {
+			if ( left( arguments.value, len( candidate ) ) eq candidate ) {
+				prefix = candidate;
+				break;
+			}
+		}
+
+		return prefix & "..." & right( arguments.value, 4 );
 	}
 
 }

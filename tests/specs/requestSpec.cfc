@@ -32,8 +32,8 @@ component extends="testbox.system.BaseSpec" {
 
 				expect( memento.botToken ).toBe( "xoxb-...4f2a" );
 				expect( memento.userToken ).toBe( "xoxp-...9876" );
-				expect( memento.signingSecret ).toBe( "signi...lder" );
-				expect( memento.clientSecret ).toBe( "clien...lder" );
+				expect( memento.signingSecret ).toBe( "...lder" );
+				expect( memento.clientSecret ).toBe( "...lder" );
 			});
 
 			it( "returns an empty string for an unset secret", function() {
@@ -58,6 +58,27 @@ component extends="testbox.system.BaseSpec" {
 				var stub  = new cfslack.tests.specs.stubs.JSONUtilStub();
 				var slack = new cfslack.cfSlack( botToken = "xoxb-1111111111-abcdef4f2a", jsonUtil = stub );
 				expect( slack.getMemento().jsonUtil ).toInclude( "JSONUtilStub" );
+			});
+
+			it( "reveals no more than the last four characters of an unprefixed secret", function() {
+				var slack = new cfslack.cfSlack(
+					botToken      = "xoxb-1111111111-abcdef4f2a",
+					signingSecret = "abcdefghijk"
+				);
+				var masked = slack.getMemento().signingSecret;
+
+				expect( masked ).notToInclude( left( "abcdefghijk", 5 ) );
+				expect( masked ).toBe( "...hijk" );
+			});
+
+			it( "does not throw for an eleven-character secret", function() {
+				expect( function() {
+					var slack = new cfslack.cfSlack(
+						botToken      = "xoxb-1111111111-abcdef4f2a",
+						signingSecret = "abcdefghijk"
+					);
+					slack.getMemento();
+				} ).notToThrow();
 			});
 
 		});
