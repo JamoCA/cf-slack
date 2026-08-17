@@ -8,7 +8,7 @@
 		if ( !len( url.excludes ) ) {
 			return true;
 		}
-		return !findNoCase( url.excludes, arguments.specPath );
+		return !( arguments.specPath contains url.excludes );
 	}
 
 	directoryOptions = [
