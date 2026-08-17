@@ -124,6 +124,171 @@ component extends="testbox.system.BaseSpec" {
 
 		});
 
+		describe( "conversations methods", function() {
+
+			beforeEach( function() {
+				variables.slack = createMock( object = new cfslack.cfSlack( botToken = "xoxb-bot", userToken = "xoxp-user" ) );
+				variables.slack.$( "sendHTTP" ).$results( [
+					"statusCode":     "200 OK",
+					"status_code":    200,
+					"fileContent":    '{"ok":true}',
+					"responseHeader": [:]
+				] );
+			});
+
+			it( "conversationsList sends types and cursor", function() {
+				variables.slack.conversationsList( types = "public_channel,private_channel", cursor = "dXNlcjpVMDYx", limit = 200 );
+				var call = lastCall();
+
+				expect( call.endpointURL ).toBe( "https://slack.com/api/conversations.list" );
+				expect( call.formFields.types ).toBe( "public_channel,private_channel" );
+				expect( call.formFields.cursor ).toBe( "dXNlcjpVMDYx" );
+				expect( call.formFields.limit ).toBe( "200" );
+			});
+
+			it( "conversationsList omits everything unsupplied", function() {
+				variables.slack.conversationsList();
+				expect( structCount( lastCall().formFields ) ).toBe( 0 );
+			});
+
+			it( "conversationsHistory preserves oldest and latest timestamps", function() {
+				variables.slack.conversationsHistory( channel = "C123", oldest = "1755394821.000300", latest = "1755398421.000100" );
+				var call = lastCall();
+
+				expect( call.endpointURL ).toBe( "https://slack.com/api/conversations.history" );
+				expect( call.formFields.oldest ).toBe( "1755394821.000300" );
+				expect( call.formFields.latest ).toBe( "1755398421.000100" );
+			});
+
+			it( "conversationsCreate converts is_private", function() {
+				variables.slack.conversationsCreate( name = "cfslack-test", is_private = true );
+				var call = lastCall();
+
+				expect( call.endpointURL ).toBe( "https://slack.com/api/conversations.create" );
+				expect( call.formFields.is_private ).toBe( "true" );
+			});
+
+			it( "conversationsInvite sends a user list", function() {
+				variables.slack.conversationsInvite( channel = "C123", users = "U123,U456" );
+				var call = lastCall();
+
+				expect( call.endpointURL ).toBe( "https://slack.com/api/conversations.invite" );
+				expect( call.formFields.users ).toBe( "U123,U456" );
+			});
+
+			it( "conversationsReplies targets the right endpoint", function() {
+				variables.slack.conversationsReplies( channel = "C123", ts = "1755394821.000300" );
+				expect( lastCall().endpointURL ).toBe( "https://slack.com/api/conversations.replies" );
+			});
+
+			it( "conversationsArchive targets the right endpoint", function() {
+				variables.slack.conversationsArchive( channel = "C123" );
+				var call = lastCall();
+
+				expect( call.endpointURL ).toBe( "https://slack.com/api/conversations.archive" );
+				expect( call.formFields.channel ).toBe( "C123" );
+			});
+
+			it( "conversationsClose targets the right endpoint", function() {
+				variables.slack.conversationsClose( channel = "C123" );
+				var call = lastCall();
+
+				expect( call.endpointURL ).toBe( "https://slack.com/api/conversations.close" );
+				expect( call.formFields.channel ).toBe( "C123" );
+			});
+
+			it( "conversationsInfo targets the right endpoint", function() {
+				variables.slack.conversationsInfo( channel = "C123", include_num_members = true );
+				var call = lastCall();
+
+				expect( call.endpointURL ).toBe( "https://slack.com/api/conversations.info" );
+				expect( call.formFields.channel ).toBe( "C123" );
+				expect( call.formFields.include_num_members ).toBe( "true" );
+			});
+
+			it( "conversationsJoin targets the right endpoint", function() {
+				variables.slack.conversationsJoin( channel = "C123" );
+				var call = lastCall();
+
+				expect( call.endpointURL ).toBe( "https://slack.com/api/conversations.join" );
+				expect( call.formFields.channel ).toBe( "C123" );
+			});
+
+			it( "conversationsKick targets the right endpoint", function() {
+				variables.slack.conversationsKick( channel = "C123", user = "U123" );
+				var call = lastCall();
+
+				expect( call.endpointURL ).toBe( "https://slack.com/api/conversations.kick" );
+				expect( call.formFields.user ).toBe( "U123" );
+			});
+
+			it( "conversationsLeave targets the right endpoint", function() {
+				variables.slack.conversationsLeave( channel = "C123" );
+				var call = lastCall();
+
+				expect( call.endpointURL ).toBe( "https://slack.com/api/conversations.leave" );
+				expect( call.formFields.channel ).toBe( "C123" );
+			});
+
+			it( "conversationsMark targets the right endpoint", function() {
+				variables.slack.conversationsMark( channel = "C123", ts = "1755394821.000300" );
+				var call = lastCall();
+
+				expect( call.endpointURL ).toBe( "https://slack.com/api/conversations.mark" );
+				expect( call.formFields.ts ).toBe( "1755394821.000300" );
+			});
+
+			it( "conversationsMembers targets the right endpoint", function() {
+				variables.slack.conversationsMembers( channel = "C123", limit = 50 );
+				var call = lastCall();
+
+				expect( call.endpointURL ).toBe( "https://slack.com/api/conversations.members" );
+				expect( call.formFields.limit ).toBe( "50" );
+			});
+
+			it( "conversationsOpen targets the right endpoint", function() {
+				variables.slack.conversationsOpen( users = "U123,U456", return_im = true );
+				var call = lastCall();
+
+				expect( call.endpointURL ).toBe( "https://slack.com/api/conversations.open" );
+				expect( call.formFields.users ).toBe( "U123,U456" );
+				expect( call.formFields.return_im ).toBe( "true" );
+			});
+
+			it( "conversationsRename targets the right endpoint", function() {
+				variables.slack.conversationsRename( channel = "C123", name = "new-name" );
+				var call = lastCall();
+
+				expect( call.endpointURL ).toBe( "https://slack.com/api/conversations.rename" );
+				expect( call.formFields.name ).toBe( "new-name" );
+			});
+
+			it( "conversationsSetPurpose targets the right endpoint", function() {
+				variables.slack.conversationsSetPurpose( channel = "C123", purpose = "team chatter" );
+				var call = lastCall();
+
+				expect( call.endpointURL ).toBe( "https://slack.com/api/conversations.setPurpose" );
+				expect( call.formFields.purpose ).toBe( "team chatter" );
+			});
+
+			it( "conversationsSetTopic targets the right endpoint", function() {
+				variables.slack.conversationsSetTopic( channel = "C123", topic = "launch day" );
+				var call = lastCall();
+
+				expect( call.endpointURL ).toBe( "https://slack.com/api/conversations.setTopic" );
+				expect( call.formFields.topic ).toBe( "launch day" );
+			});
+
+			it( "conversationsUnarchive targets the right endpoint", function() {
+				variables.slack.conversationsUnarchive( channel = "C123" );
+				var call = lastCall();
+
+				expect( call.endpointURL ).toBe( "https://slack.com/api/conversations.unarchive" );
+				expect( call.formFields.channel ).toBe( "C123" );
+			});
+
+		});
+
 	}
 
 }

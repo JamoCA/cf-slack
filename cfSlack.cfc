@@ -721,6 +721,393 @@ component output="false" hint="CFML client for the Slack Web API" {
 	}
 
 	/**
+	* Archives a conversation.
+	* https://api.slack.com/methods/conversations.archive
+	* @channel ID of the conversation to archive
+	*/
+	public struct function conversationsArchive( required string channel ) {
+		return callAPI(
+			endpoint  = "conversations.archive",
+			params    = collect(
+				args = arguments,
+				keys = "channel"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Closes a direct message or multi-person direct message.
+	* https://api.slack.com/methods/conversations.close
+	* @channel ID of the conversation to close
+	*/
+	public struct function conversationsClose( required string channel ) {
+		return callAPI(
+			endpoint  = "conversations.close",
+			params    = collect(
+				args = arguments,
+				keys = "channel"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Initiates a public or private channel-based conversation.
+	* https://api.slack.com/methods/conversations.create
+	* @name Name of the channel to create
+	* @is_private Create a private channel instead of a public one
+	* @team_id Encoded team ID, required if the token is workspace-scoped
+	*/
+	public struct function conversationsCreate(
+		required string name,
+		boolean is_private,
+		string  team_id
+	) {
+		return callAPI(
+			endpoint  = "conversations.create",
+			params    = collect(
+				args        = arguments,
+				keys        = "name,is_private,team_id",
+				booleanKeys = "is_private"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Fetches a conversation's history of messages and events.
+	* https://api.slack.com/methods/conversations.history
+	* @channel ID of the conversation to fetch history for
+	* @cursor Pagination cursor from a previous response's response_metadata
+	* @limit Maximum number of items to return
+	* @latest End of the time range of messages to include
+	* @oldest Start of the time range of messages to include
+	* @inclusive Include messages with latest or oldest timestamps in results
+	* @include_all_metadata Return all message metadata when constructing responses
+	*/
+	public struct function conversationsHistory(
+		required string channel,
+		string  cursor,
+		numeric limit,
+		string  latest,
+		string  oldest,
+		boolean inclusive,
+		boolean include_all_metadata
+	) {
+		return callAPI(
+			endpoint  = "conversations.history",
+			params    = collect(
+				args        = arguments,
+				keys        = "channel,cursor,limit,latest,oldest,inclusive,include_all_metadata",
+				booleanKeys = "inclusive,include_all_metadata"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Retrieves information about a conversation.
+	* https://api.slack.com/methods/conversations.info
+	* @channel ID of the conversation to fetch information for
+	* @include_locale Include the locale for the conversation
+	* @include_num_members Include the member count for the conversation
+	*/
+	public struct function conversationsInfo(
+		required string channel,
+		boolean include_locale,
+		boolean include_num_members
+	) {
+		return callAPI(
+			endpoint  = "conversations.info",
+			params    = collect(
+				args        = arguments,
+				keys        = "channel,include_locale,include_num_members",
+				booleanKeys = "include_locale,include_num_members"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Invites users to a channel.
+	* https://api.slack.com/methods/conversations.invite
+	* @channel ID of the conversation to invite users to
+	* @users Comma-separated list of user IDs to invite
+	* @force Continue inviting valid users even if some invites fail
+	*/
+	public struct function conversationsInvite(
+		required string channel,
+		required string users,
+		boolean force
+	) {
+		return callAPI(
+			endpoint  = "conversations.invite",
+			params    = collect(
+				args        = arguments,
+				keys        = "channel,users,force",
+				booleanKeys = "force"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Joins an existing conversation.
+	* https://api.slack.com/methods/conversations.join
+	* @channel ID of the conversation to join
+	*/
+	public struct function conversationsJoin( required string channel ) {
+		return callAPI(
+			endpoint  = "conversations.join",
+			params    = collect(
+				args = arguments,
+				keys = "channel"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Removes a user from a conversation.
+	* https://api.slack.com/methods/conversations.kick
+	* @channel ID of the conversation to remove the user from
+	* @user ID of the user to remove
+	*/
+	public struct function conversationsKick(
+		required string channel,
+		required string user
+	) {
+		return callAPI(
+			endpoint  = "conversations.kick",
+			params    = collect(
+				args = arguments,
+				keys = "channel,user"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Leaves a conversation.
+	* https://api.slack.com/methods/conversations.leave
+	* @channel ID of the conversation to leave
+	*/
+	public struct function conversationsLeave( required string channel ) {
+		return callAPI(
+			endpoint  = "conversations.leave",
+			params    = collect(
+				args = arguments,
+				keys = "channel"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Lists all conversations in a workspace.
+	* https://api.slack.com/methods/conversations.list
+	* @cursor Pagination cursor from a previous response's response_metadata
+	* @limit Maximum number of items to return
+	* @types Comma-separated list of conversation types to include: public_channel, private_channel, mpim, im
+	* @exclude_archived Exclude archived conversations from the list
+	* @team_id Encoded team ID, required if the token is workspace-scoped
+	*/
+	public struct function conversationsList(
+		string  cursor,
+		numeric limit,
+		string  types,
+		boolean exclude_archived,
+		string  team_id
+	) {
+		return callAPI(
+			endpoint  = "conversations.list",
+			params    = collect(
+				args        = arguments,
+				keys        = "cursor,limit,types,exclude_archived,team_id",
+				booleanKeys = "exclude_archived"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Sets the read cursor in a conversation.
+	* https://api.slack.com/methods/conversations.mark
+	* @channel ID of the conversation to set the read cursor for
+	* @ts Timestamp to mark the read cursor at
+	*/
+	public struct function conversationsMark(
+		required string channel,
+		required string ts
+	) {
+		return callAPI(
+			endpoint  = "conversations.mark",
+			params    = collect(
+				args = arguments,
+				keys = "channel,ts"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Retrieves members of a conversation.
+	* https://api.slack.com/methods/conversations.members
+	* @channel ID of the conversation to list members of
+	* @cursor Pagination cursor from a previous response's response_metadata
+	* @limit Maximum number of items to return
+	*/
+	public struct function conversationsMembers(
+		required string channel,
+		string  cursor,
+		numeric limit
+	) {
+		return callAPI(
+			endpoint  = "conversations.members",
+			params    = collect(
+				args = arguments,
+				keys = "channel,cursor,limit"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Opens or resumes a direct or multi-person direct message.
+	* https://api.slack.com/methods/conversations.open
+	* @channel Resume a conversation by supplying an im or mpim ID
+	* @users Comma-separated list of user IDs, up to 8, to open or resume a conversation with
+	* @return_im Do not create a direct message conversation if it does not already exist
+	* @prevent_creation Do not create a conversation if it does not already exist
+	*/
+	public struct function conversationsOpen(
+		string  channel,
+		string  users,
+		boolean return_im,
+		boolean prevent_creation
+	) {
+		return callAPI(
+			endpoint  = "conversations.open",
+			params    = collect(
+				args        = arguments,
+				keys        = "channel,users,return_im,prevent_creation",
+				booleanKeys = "return_im,prevent_creation"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Renames a conversation.
+	* https://api.slack.com/methods/conversations.rename
+	* @channel ID of the conversation to rename
+	* @name New name for the conversation
+	*/
+	public struct function conversationsRename(
+		required string channel,
+		required string name
+	) {
+		return callAPI(
+			endpoint  = "conversations.rename",
+			params    = collect(
+				args = arguments,
+				keys = "channel,name"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Retrieves a thread of messages posted to a conversation.
+	* https://api.slack.com/methods/conversations.replies
+	* @channel ID of the conversation containing the thread
+	* @ts Timestamp of either the parent message or a reply in the thread
+	* @cursor Pagination cursor from a previous response's response_metadata
+	* @limit Maximum number of items to return
+	* @latest End of the time range of messages to include
+	* @oldest Start of the time range of messages to include
+	* @inclusive Include messages with latest or oldest timestamps in results
+	* @include_all_metadata Return all message metadata when constructing responses
+	*/
+	public struct function conversationsReplies(
+		required string channel,
+		required string ts,
+		string  cursor,
+		numeric limit,
+		string  latest,
+		string  oldest,
+		boolean inclusive,
+		boolean include_all_metadata
+	) {
+		return callAPI(
+			endpoint  = "conversations.replies",
+			params    = collect(
+				args        = arguments,
+				keys        = "channel,ts,cursor,limit,latest,oldest,inclusive,include_all_metadata",
+				booleanKeys = "inclusive,include_all_metadata"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Sets the purpose for a conversation.
+	* https://api.slack.com/methods/conversations.setPurpose
+	* @channel ID of the conversation to set the purpose for
+	* @purpose New purpose text
+	*/
+	public struct function conversationsSetPurpose(
+		required string channel,
+		required string purpose
+	) {
+		return callAPI(
+			endpoint  = "conversations.setPurpose",
+			params    = collect(
+				args = arguments,
+				keys = "channel,purpose"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Sets the topic for a conversation.
+	* https://api.slack.com/methods/conversations.setTopic
+	* @channel ID of the conversation to set the topic for
+	* @topic New topic text
+	*/
+	public struct function conversationsSetTopic(
+		required string channel,
+		required string topic
+	) {
+		return callAPI(
+			endpoint  = "conversations.setTopic",
+			params    = collect(
+				args = arguments,
+				keys = "channel,topic"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Reverses conversation archival.
+	* https://api.slack.com/methods/conversations.unarchive
+	* @channel ID of the conversation to unarchive
+	*/
+	public struct function conversationsUnarchive( required string channel ) {
+		return callAPI(
+			endpoint  = "conversations.unarchive",
+			params    = collect(
+				args = arguments,
+				keys = "channel"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
 	* Quotes and escapes a string for JSON output.
 	* @value The string to escape
 	*/
