@@ -1,5 +1,23 @@
 component extends="testbox.system.BaseSpec" {
 
+	/**
+	* Builds a fake cfhttp result struct for mocking sendHTTP(). Declared as a
+	* component method rather than a named function statement inside a
+	* describe() closure: two nested named function statements sharing a name
+	* across sibling describe closures fail to compile on Adobe ColdFusion 2016.
+	* @status HTTP status code
+	* @body Response body text
+	* @headers Response headers struct
+	*/
+	private struct function fakeHTTP( numeric status = 200, string body = '{"ok":true}', struct headers = [:] ) {
+		return [
+			"statusCode":     arguments.status & " OK",
+			"status_code":    arguments.status,
+			"fileContent":    arguments.body,
+			"responseHeader": arguments.headers
+		];
+	}
+
 	function run() {
 
 		describe( "cfSlack test harness", function() {
@@ -268,6 +286,122 @@ component extends="testbox.system.BaseSpec" {
 
 				expect( encoded ).toBe( '{"zip":"94103"}' );
 				expect( encoded ).notToInclude( ':94103' );
+			});
+
+		});
+
+		describe( "response normalization", function() {
+
+			beforeEach( function() {
+				variables.slack = createMock( object = new cfslack.cfSlack( botToken = "xoxb-bot" ) );
+			});
+
+			it( "returns Slack's response verbatim on success", function() {
+				variables.slack.$( "sendHTTP" ).$results( fakeHTTP( body = '{"ok":true,"ts":"1755394821.000300"}' ) );
+				var result = variables.slack.callAPI( endpoint = "chat.postMessage", params = [ "channel": "C1" ] );
+
+				expect( result.ok ).toBeTrue();
+				expect( result.ts ).toBe( "1755394821.000300" );
+			});
+
+			it( "surfaces a rate limit with retryAfter", function() {
+				variables.slack.$( "sendHTTP" ).$results(
+					fakeHTTP( status = 429, body = '{"ok":false,"error":"ratelimited"}', headers = [ "Retry-After": "30" ] )
+				);
+				var result = variables.slack.callAPI( endpoint = "conversations.list" );
+
+				expect( result.ok ).toBeFalse();
+				expect( result.error ).toBe( "ratelimited" );
+				expect( result.retryAfter ).toBe( 30 );
+				expect( result.statusCode ).toBe( 429 );
+			});
+
+			it( "reports an HTTP error", function() {
+				variables.slack.$( "sendHTTP" ).$results( fakeHTTP( status = 500, body = "<html>gateway</html>" ) );
+				var result = variables.slack.callAPI( endpoint = "chat.postMessage" );
+
+				expect( result.ok ).toBeFalse();
+				expect( result.error ).toBe( "http_error" );
+				expect( result.statusCode ).toBe( 500 );
+				expect( result.raw ).toInclude( "gateway" );
+			});
+
+			it( "reports a connection failure", function() {
+				variables.slack.$( "sendHTTP" ).$results(
+					[ "statusCode": "Connection Failure", "fileContent": "Connection Failure", "responseHeader": [:] ]
+				);
+				var result = variables.slack.callAPI( endpoint = "chat.postMessage" );
+
+				expect( result.ok ).toBeFalse();
+				expect( result.error ).toBe( "connection_failure" );
+			});
+
+			it( "reports an unparseable body", function() {
+				variables.slack.$( "sendHTTP" ).$results( fakeHTTP( body = "not json at all" ) );
+				var result = variables.slack.callAPI( endpoint = "chat.postMessage" );
+
+				expect( result.ok ).toBeFalse();
+				expect( result.error ).toBe( "invalid_response" );
+				expect( result.raw ).toBe( "not json at all" );
+			});
+
+			it( "reports a JSON body that is not an object", function() {
+				variables.slack.$( "sendHTTP" ).$results( fakeHTTP( body = '[1,2,3]' ) );
+				var result = variables.slack.callAPI( endpoint = "chat.postMessage" );
+
+				expect( result.ok ).toBeFalse();
+				expect( result.error ).toBe( "invalid_response" );
+			});
+
+		});
+
+		describe( "outgoing request", function() {
+
+			beforeEach( function() {
+				variables.slack = createMock( object = new cfslack.cfSlack( botToken = "xoxb-bot", userToken = "xoxp-user" ) );
+				variables.slack.$( "sendHTTP" ).$results( [
+					"statusCode":     "200 OK",
+					"status_code":    200,
+					"fileContent":    '{"ok":true}',
+					"responseHeader": [:]
+				] );
+			});
+
+			it( "sends the endpoint appended to the base URL", function() {
+				variables.slack.callAPI( endpoint = "chat.postMessage", params = [ "channel": "C1" ] );
+				var call = variables.slack.$callLog().sendHTTP[ 1 ];
+
+				expect( call.endpointURL ).toBe( "https://slack.com/api/chat.postMessage" );
+			});
+
+			it( "sends the bot token by default and the user token on request", function() {
+				variables.slack.callAPI( endpoint = "auth.test" );
+				expect( variables.slack.$callLog().sendHTTP[ 1 ].token ).toBe( "xoxb-bot" );
+
+				variables.slack.callAPI( endpoint = "dnd.setSnooze", tokenType = "user" );
+				expect( variables.slack.$callLog().sendHTTP[ 2 ].token ).toBe( "xoxp-user" );
+			});
+
+			it( "transmits a timestamp as an unmodified string", function() {
+				variables.slack.callAPI(
+					endpoint = "chat.update",
+					params   = [ "channel": "C1", "ts": "1755394821.000300", "text": "x" ]
+				);
+				var call = variables.slack.$callLog().sendHTTP[ 1 ];
+
+				expect( call.formFields.ts ).toBe( "1755394821.000300" );
+			});
+
+			it( "JSON encodes only the declared complex parameters", function() {
+				variables.slack.callAPI(
+					endpoint   = "chat.postMessage",
+					params     = [ "channel": "C1", "blocks": [ [ "type": "divider" ] ] ],
+					jsonParams = [ "blocks" ]
+				);
+				var call = variables.slack.$callLog().sendHTTP[ 1 ];
+
+				expect( call.formFields.channel ).toBe( "C1" );
+				expect( call.formFields.blocks ).toBe( '[{"type":"divider"}]' );
 			});
 
 		});

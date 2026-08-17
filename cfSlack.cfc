@@ -104,15 +104,159 @@ component output="false" hint="CFML client for the Slack Web API" {
 	*/
 	public struct function callAPI(
 		required string endpoint,
-		struct params    = [:],
-		string tokenType = "bot",
+		struct params     = [:],
+		string tokenType  = "bot",
 		array  jsonParams = []
 	) {
 		var auth = resolveToken( arguments.tokenType );
 		if ( !auth.ok ) {
 			return auth;
 		}
-		return [ "ok": false, "error": "not_implemented" ];
+
+		var fields = [:];
+		for ( var key in arguments.params ) {
+			var value = arguments.params[ key ];
+			if ( arrayFindNoCase( arguments.jsonParams, key ) || !isSimpleValue( value ) ) {
+				fields[ key ] = encodeComplex( value );
+			} else {
+				fields[ key ] = javacast( "string", value );
+			}
+		}
+
+		// this.sendHTTP, not sendHTTP: an unscoped internal call to a method
+		// using a named result= mis-scopes the capture on Adobe CF 2016.
+		var httpResult = this.sendHTTP(
+			endpointURL = variables.baseURL & arguments.endpoint,
+			token       = auth.token,
+			formFields  = fields
+		);
+
+		return normalizeResponse( httpResult );
+	}
+
+	/**
+	* Issues the HTTP request. Public so specs can mock the transport.
+	* Returns the raw cfhttp result struct.
+	* @endpointURL Fully qualified Slack endpoint URL
+	* @token The bearer token to send
+	* @formFields Ordered struct of form fields
+	*/
+	public struct function sendHTTP(
+		required string endpointURL,
+		required string token,
+		required struct formFields
+	) {
+		var httpResult = [:];
+
+		cfhttp(
+			method       = "POST",
+			url          = arguments.endpointURL,
+			charset      = "utf-8",
+			getAsBinary  = "never",
+			timeout      = variables.timeout,
+			throwOnError = false,
+			result       = "httpResult"
+		) {
+			cfhttpparam( type = "header", name = "Authorization", value = "Bearer " & arguments.token );
+			cfhttpparam( type = "header", name = "User-Agent", value = variables.userAgent );
+			cfhttpparam( type = "header", name = "Accept", value = "application/json" );
+
+			for ( var key in arguments.formFields ) {
+				cfhttpparam( type = "formfield", name = key, value = arguments.formFields[ key ] );
+			}
+		}
+
+		return httpResult;
+	}
+
+	/**
+	* Converts a raw cfhttp result into the documented response contract.
+	* @httpResult The struct returned by sendHTTP
+	*/
+	private struct function normalizeResponse( required struct httpResult ) {
+		var status = getHTTPStatus( arguments.httpResult );
+		var body   = "";
+
+		if ( structKeyExists( arguments.httpResult, "fileContent" ) ) {
+			body = isSimpleValue( arguments.httpResult.fileContent )
+				? arguments.httpResult.fileContent
+				: toString( arguments.httpResult.fileContent );
+		}
+
+		if ( !status ) {
+			return [
+				"ok":         false,
+				"error":      "connection_failure",
+				"detail":     structKeyExists( arguments.httpResult, "statusCode" ) ? arguments.httpResult.statusCode : "unknown",
+				"statusCode": 0
+			];
+		}
+
+		if ( status eq 429 ) {
+			return [
+				"ok":         false,
+				"error":      "ratelimited",
+				"retryAfter": getRetryAfter( arguments.httpResult ),
+				"statusCode": 429
+			];
+		}
+
+		if ( status neq 200 ) {
+			return [
+				"ok":         false,
+				"error":      "http_error",
+				"statusCode": status,
+				"raw":        body
+			];
+		}
+
+		if ( !isJSON( body ) ) {
+			return [ "ok": false, "error": "invalid_response", "statusCode": 200, "raw": body ];
+		}
+
+		var parsed = deserializeJSON( body );
+		if ( !isStruct( parsed ) ) {
+			return [ "ok": false, "error": "invalid_response", "statusCode": 200, "raw": body ];
+		}
+
+		return parsed;
+	}
+
+	/**
+	* Extracts the numeric HTTP status. Returns 0 for a connection failure.
+	* @httpResult The struct returned by sendHTTP
+	*/
+	private numeric function getHTTPStatus( required struct httpResult ) {
+		if ( structKeyExists( arguments.httpResult, "status_code" ) && isNumeric( arguments.httpResult.status_code ) ) {
+			return javacast( "int", arguments.httpResult.status_code );
+		}
+		if ( structKeyExists( arguments.httpResult, "statusCode" ) ) {
+			var digits = reReplace( arguments.httpResult.statusCode, "[^0-9]", "", "all" );
+			if ( len( digits ) gte 3 ) {
+				return javacast( "int", left( digits, 3 ) );
+			}
+		}
+		return javacast( "int", 0 );
+	}
+
+	/**
+	* Reads the Retry-After response header. Defaults to 60 when absent.
+	* @httpResult The struct returned by sendHTTP
+	*/
+	private numeric function getRetryAfter( required struct httpResult ) {
+		if ( !structKeyExists( arguments.httpResult, "responseHeader" ) ) {
+			return javacast( "int", 60 );
+		}
+		var headers = arguments.httpResult.responseHeader;
+		if ( !structKeyExists( headers, "Retry-After" ) ) {
+			return javacast( "int", 60 );
+		}
+
+		var value = headers[ "Retry-After" ];
+		if ( !isSimpleValue( value ) && isArray( value ) && arrayLen( value ) ) {
+			value = value[ 1 ];
+		}
+		return isNumeric( value ) ? javacast( "int", value ) : javacast( "int", 60 );
 	}
 
 	/**
