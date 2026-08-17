@@ -121,7 +121,13 @@ component output="false" hint="CFML client for the Slack Web API" {
 	*/
 	private struct function resolveToken( required string tokenType ) {
 		var isUser = ( arguments.tokenType eq "user" );
-		var token  = isUser ? variables.userToken : variables.botToken;
+		var isBot  = ( arguments.tokenType eq "bot" );
+
+		if ( !isBot && !isUser ) {
+			return [ "ok": false, "error": "invalid_token_type" ];
+		}
+
+		var token = isUser ? variables.userToken : variables.botToken;
 
 		if ( !len( token ) ) {
 			return [

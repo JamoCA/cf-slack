@@ -85,10 +85,35 @@ component extends="testbox.system.BaseSpec" {
 
 		describe( "token resolution", function() {
 
-			it( "returns the bot token by default", function() {
-				var slack = createMock( object = new cfslack.cfSlack( botToken = "xoxb-bot" ) );
-				var auth  = slack.$getProperty( name = "botToken", scope = "variables" );
-				expect( auth ).toBe( "xoxb-bot" );
+			it( "bot tokenType returns ok true with the bot token", function() {
+				var slack = new cfslack.cfSlack( botToken = "xoxb-configured" );
+				makePublic( slack, "resolveToken" );
+				var auth = slack.resolveToken( "bot" );
+				expect( auth.ok ).toBeTrue();
+				expect( auth.token ).toBe( "xoxb-configured" );
+			});
+
+			it( "user tokenType returns ok true with the user token", function() {
+				var slack = new cfslack.cfSlack( userToken = "xoxp-configured" );
+				makePublic( slack, "resolveToken" );
+				var auth = slack.resolveToken( "user" );
+				expect( auth.ok ).toBeTrue();
+				expect( auth.token ).toBe( "xoxp-configured" );
+			});
+
+			it( "invalid tokenType returns invalid_token_type error", function() {
+				var slack  = new cfslack.cfSlack( botToken = "xoxb-bot" );
+				var result = slack.callAPI( endpoint = "auth.test", tokenType = "users" );
+				expect( result.ok ).toBeFalse();
+				expect( result.error ).toBe( "invalid_token_type" );
+			});
+
+			it( "failure structs do not contain a token key", function() {
+				var slack = new cfslack.cfSlack( botToken = "xoxb-bot" );
+				makePublic( slack, "resolveToken" );
+				var failResult = slack.resolveToken( "user" );
+				expect( failResult.ok ).toBeFalse();
+				expect( structKeyExists( failResult, "token" ) ).toBeFalse();
 			});
 
 			it( "reports a missing bot token without calling out", function() {
