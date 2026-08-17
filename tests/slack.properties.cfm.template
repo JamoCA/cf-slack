@@ -1,0 +1,9 @@
+<cfscript>
+	variables.slackInfo = [
+		"botToken":      "",
+		"userToken":     "",
+		"signingSecret": "",
+		"testChannel":   "",
+		"testUser":      ""
+	];
+</cfscript>
