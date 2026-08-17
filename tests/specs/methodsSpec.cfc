@@ -359,6 +359,114 @@ component extends="testbox.system.BaseSpec" {
 
 		});
 
+		describe( "views methods", function() {
+
+			beforeEach( function() {
+				variables.slack = createMock( object = new cfslack.cfSlack( botToken = "xoxb-bot", userToken = "xoxp-user" ) );
+				variables.slack.$( "sendHTTP" ).$results( [
+					"statusCode":     "200 OK",
+					"status_code":    200,
+					"fileContent":    '{"ok":true}',
+					"responseHeader": [:]
+				] );
+			});
+
+			it( "viewsOpen sends trigger_id and an encoded view", function() {
+				variables.slack.viewsOpen(
+					trigger_id = "12345.98765.abcd",
+					view       = [ "type": "modal", "title": [ "type": "plain_text", "text": "Deploy" ] ]
+				);
+				var call = lastCall();
+
+				expect( call.endpointURL ).toBe( "https://slack.com/api/views.open" );
+				expect( call.formFields.trigger_id ).toBe( "12345.98765.abcd" );
+				expect( call.formFields.view ).toBe( '{"type":"modal","title":{"type":"plain_text","text":"Deploy"}}' );
+			});
+
+			it( "viewsPublish sends user_id", function() {
+				variables.slack.viewsPublish( user_id = "U123", view = [ "type": "home" ] );
+				var call = lastCall();
+
+				expect( call.endpointURL ).toBe( "https://slack.com/api/views.publish" );
+				expect( call.formFields.user_id ).toBe( "U123" );
+			});
+
+			it( "viewsUpdate and viewsPush target their endpoints", function() {
+				variables.slack.viewsUpdate( view_id = "V123", view = [ "type": "modal" ] );
+				expect( lastCall().endpointURL ).toBe( "https://slack.com/api/views.update" );
+
+				variables.slack.viewsPush( trigger_id = "12345.98765.abcd", view = [ "type": "modal" ] );
+				expect( lastCall().endpointURL ).toBe( "https://slack.com/api/views.push" );
+			});
+
+		});
+
+		describe( "dnd, team, emoji, bots, and auth methods", function() {
+
+			beforeEach( function() {
+				variables.slack = createMock( object = new cfslack.cfSlack( botToken = "xoxb-bot", userToken = "xoxp-user" ) );
+				variables.slack.$( "sendHTTP" ).$results( [
+					"statusCode":     "200 OK",
+					"status_code":    200,
+					"fileContent":    '{"ok":true}',
+					"responseHeader": [:]
+				] );
+			});
+
+			it( "dndInfo uses the bot token", function() {
+				variables.slack.dndInfo( user = "U123" );
+				var call = lastCall();
+
+				expect( call.endpointURL ).toBe( "https://slack.com/api/dnd.info" );
+				expect( call.token ).toBe( "xoxb-bot" );
+			});
+
+			it( "dnd write methods use the user token", function() {
+				variables.slack.dndSetSnooze( num_minutes = 60 );
+				expect( lastCall().token ).toBe( "xoxp-user" );
+				expect( lastCall().formFields.num_minutes ).toBe( "60" );
+
+				variables.slack.dndEndSnooze();
+				expect( lastCall().endpointURL ).toBe( "https://slack.com/api/dnd.endSnooze" );
+				expect( lastCall().token ).toBe( "xoxp-user" );
+
+				variables.slack.dndEndDnd();
+				expect( lastCall().endpointURL ).toBe( "https://slack.com/api/dnd.endDnd" );
+				expect( lastCall().token ).toBe( "xoxp-user" );
+			});
+
+			it( "dndTeamInfo targets the right endpoint", function() {
+				variables.slack.dndTeamInfo( users = "U123,U456" );
+				expect( lastCall().endpointURL ).toBe( "https://slack.com/api/dnd.teamInfo" );
+			});
+
+			it( "teamInfo and teamProfileGet target their endpoints", function() {
+				variables.slack.teamInfo();
+				expect( lastCall().endpointURL ).toBe( "https://slack.com/api/team.info" );
+
+				variables.slack.teamProfileGet();
+				expect( lastCall().endpointURL ).toBe( "https://slack.com/api/team.profile.get" );
+			});
+
+			it( "emojiList and botsInfo target their endpoints", function() {
+				variables.slack.emojiList();
+				expect( lastCall().endpointURL ).toBe( "https://slack.com/api/emoji.list" );
+
+				variables.slack.botsInfo( bot = "B123" );
+				expect( lastCall().endpointURL ).toBe( "https://slack.com/api/bots.info" );
+			});
+
+			it( "authTest defaults to the bot token and can use the user token", function() {
+				variables.slack.authTest();
+				expect( lastCall().endpointURL ).toBe( "https://slack.com/api/auth.test" );
+				expect( lastCall().token ).toBe( "xoxb-bot" );
+
+				variables.slack.authTest( useUserToken = true );
+				expect( lastCall().token ).toBe( "xoxp-user" );
+			});
+
+		});
+
 	}
 
 }

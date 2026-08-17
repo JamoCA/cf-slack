@@ -1270,6 +1270,281 @@ component output="false" hint="CFML client for the Slack Web API" {
 	}
 
 	/**
+	* Opens a view for a user.
+	* https://api.slack.com/methods/views.open
+	* @trigger_id Trigger ID from a user interaction, required unless interactivity_pointer is supplied
+	* @interactivity_pointer Interactivity pointer from a user interaction, an alternative to trigger_id
+	* @view View payload struct, or a pre-built JSON string
+	*/
+	public struct function viewsOpen(
+		required any view,
+		string trigger_id,
+		string interactivity_pointer
+	) {
+		return callAPI(
+			endpoint  = "views.open",
+			params    = collect(
+				args     = arguments,
+				keys     = "trigger_id,interactivity_pointer,view",
+				jsonKeys = "view"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Updates an existing view.
+	* https://api.slack.com/methods/views.update
+	* @view View payload struct, or a pre-built JSON string
+	* @view_id ID of the view to update
+	* @external_id A unique identifier supplied when the view was opened or pushed, an alternative to view_id
+	* @hash A string representing the view's state, to avoid race conditions
+	*/
+	public struct function viewsUpdate(
+		required any view,
+		string view_id,
+		string external_id,
+		string hash
+	) {
+		return callAPI(
+			endpoint  = "views.update",
+			params    = collect(
+				args     = arguments,
+				keys     = "view,view_id,external_id,hash",
+				jsonKeys = "view"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Pushes a new view onto a user's view stack.
+	* https://api.slack.com/methods/views.push
+	* @trigger_id Trigger ID from a user interaction, required unless interactivity_pointer is supplied
+	* @interactivity_pointer Interactivity pointer from a user interaction, an alternative to trigger_id
+	* @view View payload struct, or a pre-built JSON string
+	*/
+	public struct function viewsPush(
+		required any view,
+		string trigger_id,
+		string interactivity_pointer
+	) {
+		return callAPI(
+			endpoint  = "views.push",
+			params    = collect(
+				args     = arguments,
+				keys     = "trigger_id,interactivity_pointer,view",
+				jsonKeys = "view"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Publishes a static view for a user's App Home.
+	* https://api.slack.com/methods/views.publish
+	* @user_id ID of the user to publish the view for
+	* @view View payload struct, or a pre-built JSON string
+	* @hash A string representing the view's state, to avoid race conditions
+	*/
+	public struct function viewsPublish(
+		required string user_id,
+		required any view,
+		string hash
+	) {
+		return callAPI(
+			endpoint  = "views.publish",
+			params    = collect(
+				args     = arguments,
+				keys     = "user_id,view,hash",
+				jsonKeys = "view"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Retrieves Do Not Disturb status for a user.
+	* https://api.slack.com/methods/dnd.info
+	* @user ID of the user to fetch Do Not Disturb status for
+	* @team_id Encoded team ID, required if the token is workspace-scoped
+	*/
+	public struct function dndInfo(
+		string user,
+		string team_id
+	) {
+		return callAPI(
+			endpoint  = "dnd.info",
+			params    = collect(
+				args = arguments,
+				keys = "user,team_id"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Retrieves Do Not Disturb status for multiple users.
+	* https://api.slack.com/methods/dnd.teamInfo
+	* @users Comma-separated list of user IDs to fetch Do Not Disturb status for
+	* @team_id Encoded team ID, required if the token is workspace-scoped
+	*/
+	public struct function dndTeamInfo(
+		string users,
+		string team_id
+	) {
+		return callAPI(
+			endpoint  = "dnd.teamInfo",
+			params    = collect(
+				args = arguments,
+				keys = "users,team_id"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Turns on Do Not Disturb snooze mode for the calling user.
+	* Requires a configured user token; returns missing_user_token without
+	* a network call when none is configured.
+	* https://api.slack.com/methods/dnd.setSnooze
+	* @num_minutes Number of minutes to snooze for
+	*/
+	public struct function dndSetSnooze( required numeric num_minutes ) {
+		return callAPI(
+			endpoint  = "dnd.setSnooze",
+			params    = collect(
+				args = arguments,
+				keys = "num_minutes"
+			),
+			tokenType = "user"
+		);
+	}
+
+	/**
+	* Ends the calling user's snoozed Do Not Disturb session.
+	* Requires a configured user token; returns missing_user_token without
+	* a network call when none is configured.
+	* https://api.slack.com/methods/dnd.endSnooze
+	*/
+	public struct function dndEndSnooze() {
+		return callAPI(
+			endpoint  = "dnd.endSnooze",
+			params    = collect(
+				args = arguments,
+				keys = ""
+			),
+			tokenType = "user"
+		);
+	}
+
+	/**
+	* Ends the calling user's currently scheduled Do Not Disturb session.
+	* Requires a configured user token; returns missing_user_token without
+	* a network call when none is configured.
+	* https://api.slack.com/methods/dnd.endDnd
+	*/
+	public struct function dndEndDnd() {
+		return callAPI(
+			endpoint  = "dnd.endDnd",
+			params    = collect(
+				args = arguments,
+				keys = ""
+			),
+			tokenType = "user"
+		);
+	}
+
+	/**
+	* Retrieves information about a workspace.
+	* https://api.slack.com/methods/team.info
+	* @team Team ID to fetch information for, if applicable
+	* @domain Team domain to fetch information for, if applicable
+	*/
+	public struct function teamInfo(
+		string team,
+		string domain
+	) {
+		return callAPI(
+			endpoint  = "team.info",
+			params    = collect(
+				args = arguments,
+				keys = "team,domain"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Retrieves a workspace's profile field definitions.
+	* https://api.slack.com/methods/team.profile.get
+	* @visibility Filter by field visibility: all, visible, or hidden
+	*/
+	public struct function teamProfileGet( string visibility ) {
+		return callAPI(
+			endpoint  = "team.profile.get",
+			params    = collect(
+				args = arguments,
+				keys = "visibility"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Lists the custom emoji for a workspace.
+	* https://api.slack.com/methods/emoji.list
+	* @include_categories Include emoji categories in the response
+	*/
+	public struct function emojiList( boolean include_categories ) {
+		return callAPI(
+			endpoint  = "emoji.list",
+			params    = collect(
+				args        = arguments,
+				keys        = "include_categories",
+				booleanKeys = "include_categories"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Retrieves information about a bot user.
+	* https://api.slack.com/methods/bots.info
+	* @bot ID of the bot user to fetch information for
+	* @team_id Encoded team ID, required if the token is workspace-scoped
+	*/
+	public struct function botsInfo(
+		string bot,
+		string team_id
+	) {
+		return callAPI(
+			endpoint  = "bots.info",
+			params    = collect(
+				args = arguments,
+				keys = "bot,team_id"
+			),
+			tokenType = "bot"
+		);
+	}
+
+	/**
+	* Checks authentication and identity for the configured token.
+	* https://api.slack.com/methods/auth.test
+	* @useUserToken Test the user token instead of the bot token. Never sent to Slack.
+	*/
+	public struct function authTest( boolean useUserToken = false ) {
+		return callAPI(
+			endpoint  = "auth.test",
+			params    = collect(
+				args = arguments,
+				keys = ""
+			),
+			tokenType = arguments.useUserToken ? "user" : "bot"
+		);
+	}
+
+	/**
 	* Quotes and escapes a string for JSON output.
 	* @value The string to escape
 	*/
