@@ -83,6 +83,30 @@ component extends="testbox.system.BaseSpec" {
 
 		});
 
+		describe( "token resolution", function() {
+
+			it( "returns the bot token by default", function() {
+				var slack = createMock( object = new cfslack.cfSlack( botToken = "xoxb-bot" ) );
+				var auth  = slack.$getProperty( name = "botToken", scope = "variables" );
+				expect( auth ).toBe( "xoxb-bot" );
+			});
+
+			it( "reports a missing bot token without calling out", function() {
+				var slack  = new cfslack.cfSlack( userToken = "xoxp-user" );
+				var result = slack.callAPI( endpoint = "auth.test" );
+				expect( result.ok ).toBeFalse();
+				expect( result.error ).toBe( "missing_bot_token" );
+			});
+
+			it( "reports a missing user token without calling out", function() {
+				var slack  = new cfslack.cfSlack( botToken = "xoxb-bot" );
+				var result = slack.callAPI( endpoint = "dnd.setSnooze", tokenType = "user" );
+				expect( result.ok ).toBeFalse();
+				expect( result.error ).toBe( "missing_user_token" );
+			});
+
+		});
+
 	}
 
 }

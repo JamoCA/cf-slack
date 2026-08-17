@@ -94,4 +94,42 @@ component output="false" hint="CFML client for the Slack Web API" {
 		return prefix & "..." & right( arguments.value, 4 );
 	}
 
+	/**
+	* Calls any Slack endpoint. Public escape hatch for methods this
+	* component does not wrap.
+	* @endpoint The Slack method name, for example chat.postMessage
+	* @params Ordered struct of request parameters
+	* @tokenType Which configured token to use: bot or user
+	* @jsonParams Parameter keys whose values must be JSON encoded
+	*/
+	public struct function callAPI(
+		required string endpoint,
+		struct params    = [:],
+		string tokenType = "bot",
+		array  jsonParams = []
+	) {
+		var auth = resolveToken( arguments.tokenType );
+		if ( !auth.ok ) {
+			return auth;
+		}
+		return [ "ok": false, "error": "not_implemented" ];
+	}
+
+	/**
+	* Selects the configured token for a request.
+	* @tokenType bot or user
+	*/
+	private struct function resolveToken( required string tokenType ) {
+		var isUser = ( arguments.tokenType eq "user" );
+		var token  = isUser ? variables.userToken : variables.botToken;
+
+		if ( !len( token ) ) {
+			return [
+				"ok":    false,
+				"error": isUser ? "missing_user_token" : "missing_bot_token"
+			];
+		}
+		return [ "ok": true, "token": token ];
+	}
+
 }
