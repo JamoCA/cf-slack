@@ -62,7 +62,7 @@ cf-Slack/
 	.gitignore                         includes _source/ and slack.properties.cfm
 	slack-app-manifest.yml
 	customtags/
-		cf_dump.cfm                    vendored, with LICENSE and attribution
+		dump.cfm                       vendored, with LICENSE and attribution
 	examples/
 		Application.cfc                registers customTagPaths
 		postMessage.cfm
@@ -133,7 +133,7 @@ public struct function callAPI(
 )
 
 public struct function sendHTTP(
-	required string url,
+	required string endpointURL,
 	required string token,
 	required struct formFields
 )
@@ -592,17 +592,20 @@ oauth_config:
       - chat:write
       - chat:write.public
       - chat:write.customize
+      - links:write
       - channels:read
       - channels:history
       - channels:join
       - channels:manage
       - groups:read
       - groups:history
+      - groups:write
       - im:read
       - im:history
       - im:write
       - mpim:read
       - mpim:history
+      - mpim:write
       - users:read
       - users:read.email
       - users.profile:read
@@ -663,8 +666,13 @@ administrator means the configuration survives a CommandBox server rebuild.
 
 ## 13. Licensing
 
-New work. `LICENSE` is MIT, copyright 2026 James Moberg (Sunstar Media). No
-third-party copyright applies, because no third-party code is used.
+New work. `LICENSE` is MIT, copyright 2026 James Moberg (Sunstar Media). This
+project's own code (`cfSlack.cfc`, tests, examples) is a clean-room
+implementation with no third-party copyright. `customtags/` is the one
+exception: it vendors Alexander Kwaschny's `cf_dump` tag (MIT license),
+covered by its own `customtags/LICENSE` and `customtags/README.md`
+attribution rather than the root `LICENSE`. The root `LICENSE` correctly
+carries no third-party line, since it covers only this project's own code.
 
 The README includes one acknowledgment line noting that an earlier unmaintained
 library was consulted as a coverage reference. Courtesy, not obligation.

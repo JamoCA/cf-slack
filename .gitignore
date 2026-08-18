@@ -1,5 +1,6 @@
 # Reference source only - third-party code, never committed, never shipped
 _source/
+_social/
 
 # Credentials
 tests/slack.properties.cfm
